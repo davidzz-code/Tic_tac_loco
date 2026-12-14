@@ -20,6 +20,10 @@ export const GAME_MODES = {
   ONLINE: 'Online'
 }
 
+// Time the pencil takes to reach a cell before it starts drawing the mark
+// (no wait when the pencil is turned off in the settings).
+export const PENCIL_TRAVEL_MS = 320
+
 export const DIFFICULTY = {
   EASY: 'easy',
   MEDIUM: 'medium',

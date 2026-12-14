@@ -1,23 +1,76 @@
-import Square from "./Square"
+import Mark from "./Mark"
+import { GAME_MODES, TURNS } from "../constants"
 import { useI18n } from "../i18n/i18n"
 
-export default function WinnerModal({ winner, resetGame }) {
+// Title/subtitle keys from the local player's point of view.
+function resultKeys(winner, gameMode, playerSymbol) {
+  if (winner === false) return { title: 'result.draw', subtitle: 'result.drawSub', tone: 'draw' }
+  if (gameMode === GAME_MODES.DOUBLE) return { title: winner === TURNS.X ? 'result.winsX' : 'result.winsO', subtitle: 'result.winsSub', tone: 'win' }
+  const me = gameMode === GAME_MODES.SINGLE ? TURNS.X : playerSymbol
+  if (winner === me) return { title: 'result.youWin', subtitle: gameMode === GAME_MODES.SINGLE ? 'result.youWinAiSub' : 'result.youWinSub', tone: 'win' }
+  return { title: 'result.youLose', subtitle: gameMode === GAME_MODES.SINGLE ? 'result.youLoseAiSub' : 'result.youLoseSub', tone: 'lose' }
+}
+
+const TITLE_COLOR = { win: 'text-white', lose: 'text-gray-300', draw: 'text-white' }
+
+export default function WinnerModal({ winner, gameMode, playerSymbol, score, onRematch, onChangeMode }) {
   const { t } = useI18n()
   if (winner === null) return null
 
-  const winnerText = winner === false ? t('game.draw') : t('game.winnerIs')
+  const { title, subtitle, tone } = resultKeys(winner, gameMode, playerSymbol)
 
   return (
-    <section className="absolute flex justify-center items-center">
-      <div className="w-96 py-8 flex flex-col justify-between items-center bg-[#343434] rounded-md border-2 border-white">
-        <header className="flex items-center gap-x-4">
-          <h2 className="text-3xl text-white">{winnerText}</h2>
-          {winner && <Square style="hover:bg-inherit my-4 w-20 h-20" animateMark>{winner}</Square>}
-        </header>
-        <footer className="w-full mt-8 flex justify-center">
+    <section className="fixed inset-0 z-40 flex justify-center items-center p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="winner-title"
+        className="winner-modal w-full max-w-sm px-6 py-8 flex flex-col items-center text-center bg-[#343434] rounded-lg border-2 border-white shadow-2xl"
+      >
+        <div className="flex justify-center items-center gap-2 h-20 mb-4">
+          {winner ? (
+            <div className="w-20 h-20 flex justify-center items-center"><Mark value={winner} animate /></div>
+          ) : (
+            <>
+              <div className="w-14 h-14 flex justify-center items-center"><Mark value={TURNS.X} animate /></div>
+              <div className="w-14 h-14 flex justify-center items-center"><Mark value={TURNS.O} animate /></div>
+            </>
+          )}
+        </div>
+
+        <h2 id="winner-title" className={`text-3xl font-semibold ${TITLE_COLOR[tone]}`}>{t(title)}</h2>
+        <p className="mt-2 text-sm text-gray-400">{t(subtitle)}</p>
+
+        {/* Running score for this session (resets when going back to the menu). */}
+        <div className="mt-6 w-full flex justify-center items-center gap-6 py-3 border-y border-gray-600">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 flex justify-center items-center"><Mark value={TURNS.X} /></div>
+            <span className="text-xl font-semibold text-white tabular-nums">{score[TURNS.X]}</span>
+          </div>
+          <div className="flex flex-col items-center leading-tight">
+            <span className="text-xl font-semibold text-gray-300 tabular-nums">{score.draws}</span>
+            <span className="text-xs text-gray-400">{t('result.draws')}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xl font-semibold text-white tabular-nums">{score[TURNS.O]}</span>
+            <div className="w-6 h-6 flex justify-center items-center"><Mark value={TURNS.O} /></div>
+          </div>
+        </div>
+
+        <footer className="w-full mt-6 flex justify-center gap-3">
           <button
-            className="px-3 py-1 border-2 bg-inherit text-white border-white rounded-md transition duration-300"
-            onClick={resetGame}>{t('game.playAgain')}</button>
+            className="px-4 py-2 border-2 border-gray-500 text-gray-300 rounded-md hover:bg-gray-700 transition duration-200"
+            onClick={onChangeMode}
+          >
+            {t('result.changeMode')}
+          </button>
+          <button
+            autoFocus
+            className="px-4 py-2 border-2 border-white text-white rounded-md hover:bg-gray-700 transition duration-200"
+            onClick={onRematch}
+          >
+            {t('result.rematch')}
+          </button>
         </footer>
       </div>
     </section>

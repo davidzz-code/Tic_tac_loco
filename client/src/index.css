@@ -25,15 +25,18 @@
   }
 }
 
+/* --draw-delay lets the newest mark wait for the pencil to reach its cell. */
 .mark-draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: ttl-mark-draw 0.2s ease-out forwards;
+  animation-delay: var(--draw-delay, 0s);
 }
 
-/* Second stroke of the X waits for the first to finish */
+/* Second stroke of the X waits for the first to finish plus a short hop of
+   the pencil (see Pencil.jsx and the X sound in sound.js). */
 .mark-x-2 {
-  animation-delay: 0.16s;
+  animation-delay: calc(var(--draw-delay, 0s) + 0.24s);
 }
 
 /* The O is a single continuous stroke. Its draw is a touch longer than the
@@ -55,7 +58,32 @@
   animation: ttl-winning-line 0.55s ease-out forwards;
 }
 
+/* End-of-game modal entrance: rises and scales in with a slight overshoot */
+@keyframes ttl-modal-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.winner-modal {
+  animation: ttl-modal-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Settings dropdown: drops in from the gear button */
+@keyframes ttl-pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.settings-pop {
+  transform-origin: top right;
+  animation: ttl-pop-in 0.16s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .settings-pop,
+  .winner-modal {
+    animation: none;
+  }
   .mark-draw {
     animation: none;
     stroke-dashoffset: 0;
