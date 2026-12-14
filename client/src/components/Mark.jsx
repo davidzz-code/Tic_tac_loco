@@ -12,7 +12,7 @@ const LINE_CAP = 'round'
 // Renders an X or O as an SVG that "draws itself" (stroke animation),
 // like sketching on paper. `animate={false}` shows it fully drawn (static),
 // used for the turn indicator.
-export default function Mark({ value, animate = false, className = '' }) {
+export default function Mark({ value, animate = false, drawDelayMs = 0, className = '' }) {
   if (value !== TURNS.X && value !== TURNS.O) return null
 
   const isX = value === TURNS.X
@@ -26,6 +26,7 @@ export default function Mark({ value, animate = false, className = '' }) {
       stroke={stroke}
       strokeWidth={isX ? 11 : 9}
       strokeLinecap={LINE_CAP}
+      style={drawDelayMs ? { '--draw-delay': `${drawDelayMs}ms` } : undefined}
     >
       {isX ? (
         <>

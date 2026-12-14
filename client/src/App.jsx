@@ -1,20 +1,22 @@
 import './App.css'
-import { GAME_MODES, TURNS, DIFFICULTY } from './constants'
+import { GAME_MODES, TURNS, DIFFICULTY, PENCIL_TRAVEL_MS } from './constants'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { io } from 'socket.io-client'
 import LanguageToggle from './components/LanguageToggle'
 import { useI18n } from './i18n/i18n'
 import Turns from './components/Turns'
 import Board from './components/Board'
+import { pencilDrawMs } from './components/Pencil'
 import GameMode from './components/GameMode'
 import RoomManager from './components/RoomManager'
 import confetti from 'canvas-confetti'
 import WinnerModal from './components/WinnerModal'
 import HowToPlay from './components/HowToPlay'
 import ConfirmDialog from './components/ConfirmDialog'
+import SettingsMenu from './components/SettingsMenu'
 import { getAiMove } from './aiEngine'
 import { playMark, setMuted, primeAudio } from './sound'
-import { Volume2Icon, VolumeXIcon, RotateCcwIcon, ArrowLeftIcon } from 'lucide-react'
+import { RotateCcwIcon, ArrowLeftIcon } from 'lucide-react'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove } from './board'
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3000'
@@ -81,9 +83,18 @@ function App() {
     return window.localStorage.getItem('difficulty') || DIFFICULTY.MEDIUM
   })
   const [soundMuted, setSoundMuted] = useState(() => window.localStorage.getItem('sound-muted') === 'true')
+  const [showPencil, setShowPencil] = useState(() => window.localStorage.getItem('show-pencil') === 'true')
   const [confirm, setConfirm] = useState(null)
   const [winningLine, setWinningLine] = useState(null)  // the 3 winning sub-board indices, to draw the line
   const [resultVisible, setResultVisible] = useState(false) // delays the winner modal so the winning line is seen
+  const [lastMove, setLastMove] = useState(null) // newest mark, for the pencil animation
+  const pencilBusyUntilRef = useRef(0) // when the current pencil finishes drawing, so pencils never overlap
+  // The next playable sub-board is only revealed once the mark is drawn; until then the board is locked.
+  const [boardLocked, setBoardLocked] = useState(false)
+  const revealTimersRef = useRef(new Set())
+  // Turn shown in the UI; switches together with the sub-board reveal, after the mark is drawn.
+  const [displayTurn, setDisplayTurn] = useState(turn)
+  const [score, setScore] = useState({ [TURNS.X]: 0, [TURNS.O]: 0, draws: 0 }) // this session, per mode
 
   const [aiMove, setAiMove] = useState(null)
   const [isAiThinking, setIsAiThinking] = useState(false)
@@ -109,6 +120,12 @@ function App() {
     setRemoteMove(null)
     setWinningLine(null)
     setResultVisible(false)
+    setLastMove(null)
+    pencilBusyUntilRef.current = 0
+    revealTimersRef.current.forEach(clearTimeout)
+    revealTimersRef.current.clear()
+    setBoardLocked(false)
+    setDisplayTurn(TURNS.X)
   }, [])
 
   // The AI search runs in a Web Worker so it never blocks the UI thread.
@@ -143,6 +160,11 @@ function App() {
       window.localStorage.setItem('sound-muted', String(next))
       return next
     })
+  }
+
+  function changeShowPencil(next) {
+    setShowPencil(next)
+    window.localStorage.setItem('show-pencil', String(next))
   }
 
   // Open a socket while in online mode; tear it down when leaving.
@@ -261,6 +283,7 @@ function App() {
     setRoomId('')
     setOnlineMessage('')
     setOnlineStatus('connecting')
+    setScore({ [TURNS.X]: 0, [TURNS.O]: 0, draws: 0 })
     window.localStorage.removeItem('game-mode')
     window.localStorage.removeItem('is-game-mode-selected')
   }
@@ -278,7 +301,14 @@ function App() {
     // Online turn lock: ignore local clicks when it isn't your turn.
     if (gameMode === GAME_MODES.ONLINE && !isRemote && turn !== playerSymbol) return
 
-    playMark(turn)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // A move made while the other pencil is still drawing waits for it to finish.
+    const now = performance.now()
+    const pencilStartMs = reducedMotion ? 0 : Math.max(0, pencilBusyUntilRef.current - now)
+    const travelMs = showPencil ? PENCIL_TRAVEL_MS : 0
+    const pencilDelayMs = reducedMotion ? 0 : pencilStartMs + travelMs
+    if (!reducedMotion) pencilBusyUntilRef.current = now + pencilStartMs + pencilDrawMs(turn, travelMs)
+    playMark(turn, pencilDelayMs / 1000)
 
     const newBoard = [...board]
     newBoard[boardIndex] = [...newBoard[boardIndex]]
@@ -288,12 +318,15 @@ function App() {
     const newTurn = turn === TURNS.X ? TURNS.O : TURNS.X
     setTurn(newTurn)
 
+    setLastMove({ mark: turn, cellId: `${boardIndex}-${squareIndex}`, delayMs: pencilDelayMs, startDelayMs: pencilStartMs })
+
     const smallBoardWinner = checkWinnerSmallBoard(newBoard[boardIndex])
     let gameEnded = false
 
     if (smallBoardWinner) {
       newBoard[boardIndex] = smallBoardWinner
       setBoard(newBoard)
+      setLastMove({ mark: turn, cellId: `${boardIndex}-big`, delayMs: pencilDelayMs, startDelayMs: pencilStartMs })
 
       const mainResult = findMainWinner(newBoard)
 
@@ -302,24 +335,39 @@ function App() {
         // blur so the winning-line animation is seen first.
         setWinner(mainResult.mark)
         setWinningLine(mainResult.combo)
+        setScore((s) => ({ ...s, [mainResult.mark]: s[mainResult.mark] + 1 }))
         gameEnded = true
         const celebrate = gameMode !== GAME_MODES.ONLINE || mainResult.mark === playerSymbol
         setTimeout(() => {
           if (celebrate) confetti()
           setEndGameOpacity('opacity-70 blur-sm')
           setResultVisible(true)
-        }, 1500)
+        }, 1500 + pencilDelayMs)
       } else if (checkEndGame(newBoard)) {
         setWinner(false)
+        setScore((s) => ({ ...s, draws: s.draws + 1 }))
         gameEnded = true
         setTimeout(() => {
           setEndGameOpacity('opacity-70 blur-sm')
           setResultVisible(true)
-        }, 700)
+        }, 700 + pencilDelayMs)
       }
     }
     const newActiveSquares = redirectMove(newBoard, squareIndex, activeSquares)
-    setActiveSquares(newActiveSquares)
+    const revealMs = reducedMotion ? 0 : pencilBusyUntilRef.current - now
+    if (revealMs > 0) {
+      setBoardLocked(true)
+      const timer = setTimeout(() => {
+        revealTimersRef.current.delete(timer)
+        setActiveSquares(newActiveSquares)
+        setDisplayTurn(newTurn)
+        if (revealTimersRef.current.size === 0) setBoardLocked(false)
+      }, revealMs)
+      revealTimersRef.current.add(timer)
+    } else {
+      setActiveSquares(newActiveSquares)
+      setDisplayTurn(newTurn)
+    }
 
     if (gameMode !== GAME_MODES.ONLINE) {
       window.localStorage.setItem('board', JSON.stringify(newBoard))
@@ -440,22 +488,18 @@ function App() {
               )}
               <button
                 className="p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
-                onClick={toggleSound}
-                aria-label={soundMuted ? t('game.soundOn') : t('game.soundOff')}
-                title={soundMuted ? t('game.soundOn') : t('game.soundOff')}
-              >
-                {soundMuted
-                  ? <VolumeXIcon className="h-4 w-4 md:h-5 md:w-5" />
-                  : <Volume2Icon className="h-4 w-4 md:h-5 md:w-5" />}
-              </button>
-              <button
-                className="p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
                 onClick={() => setIsHowToPlayOpen(true)}
                 aria-label={t('common.howToPlay')}
                 title={t('common.howToPlay')}
               >
                 <span className="inline-flex items-center justify-center h-4 w-4 md:h-5 md:w-5 text-xl md:text-2xl font-bold leading-none">?</span>
               </button>
+              <SettingsMenu
+                soundOn={!soundMuted}
+                onSoundChange={toggleSound}
+                showPencil={showPencil}
+                onShowPencilChange={changeShowPencil}
+              />
               <LanguageToggle />
             </div>
           </header>
@@ -467,13 +511,22 @@ function App() {
                 </div>
               )}
               {gameMode === GAME_MODES.ONLINE && onlineStatus === 'playing' && !winner && (
-                <p className={`mb-2 text-sm font-semibold ${turn === playerSymbol ? 'text-green-400' : 'text-gray-400'}`}>
-                  {turn === playerSymbol ? t('game.yourTurn') : t('game.opponentTurn')}
+                <p className={`mb-2 text-sm font-semibold ${displayTurn === playerSymbol ? 'text-green-400' : 'text-gray-400'}`}>
+                  {displayTurn === playerSymbol ? t('game.yourTurn') : t('game.opponentTurn')}
                 </p>
               )}
-              <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} />
-              <Turns turn={turn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={isAiThinking} />
-              {resultVisible && <WinnerModal winner={winner} resetGame={resetGame} />}
+              <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} />
+              <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={isAiThinking} />
+              {resultVisible && (
+                <WinnerModal
+                  winner={winner}
+                  gameMode={gameMode}
+                  playerSymbol={playerSymbol}
+                  score={score}
+                  onRematch={resetGame}
+                  onChangeMode={resetGameMode}
+                />
+              )}
             </div>
           </section>
         </>

@@ -26,7 +26,7 @@ export default function Turns({ turn, endGameOpacity, gameMode, isAiThinking }) 
 
       {/* Fixed height reserves the row so the board doesn't jump when it appears. */}
       <div className="h-5 flex items-center">
-        {isSingle && isAiThinking && (
+        {isSingle && isAiThinking && turn === TURNS.O && (
           <span className="flex items-center gap-2 text-sm text-gray-300">
             {t('game.aiThinking')}
             <span className="flex gap-1.5">
