@@ -22,7 +22,7 @@ export default function RoomManager({ onlineStatus, roomId, message, onCreate, o
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#242424] text-white p-4">
+    <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-[#242424] text-white p-4">
       <h1 className="text-4xl md:text-5xl font-bold mb-8">{t('online.title')}</h1>
 
       {onlineStatus === 'connecting' && (

@@ -8,7 +8,7 @@ export default function Turns({ turn, endGameOpacity, gameMode, isAiThinking }) 
   const isSingle = gameMode === GAME_MODES.SINGLE
 
   return (
-    <section className={`m-4 flex flex-col justify-center items-center space-y-2 ${endGameOpacity}`}>
+    <section className={`m-2 md:m-4 flex flex-col justify-center items-center space-y-2 ${endGameOpacity}`}>
       <div className="flex justify-center items-center space-x-4 h-16">
         <UserIcon className={`h-10 w-10 mb-1 ${turn === TURNS.X ? 'opacity-100' : 'opacity-20'}`} />
         <Square style={`w-16 h-16 flex items-center justify-center text-5xl border-none rounded-md hover:bg-inherit`} isSelected={turn === TURNS.X} turn={turn} opacity="opacity-20">

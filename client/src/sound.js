@@ -66,7 +66,7 @@ function scratch(audio, when, { duration, startFreq, endFreq, freqCurve, gainCur
 // Play the sound for a placed mark, synced with its draw animation:
 // X = two strokes (the second delayed like the X's second line),
 // O = one longer continuous stroke.
-export function playMark(value, delaySeconds = 0) {
+export function playMark(value, delaySeconds = 0, xGapSeconds = 0.16) {
   if (muted) return
   const audio = getContext()
   if (!audio) return
@@ -74,7 +74,7 @@ export function playMark(value, delaySeconds = 0) {
 
   if (value === TURNS.X) {
     scratch(audio, t, { duration: 0.12, startFreq: 2600, endFreq: 1500, q: 0.8, gain: 0.16 })
-    scratch(audio, t + 0.24, { duration: 0.12, startFreq: 2400, endFreq: 1400, q: 0.8, gain: 0.16 })
+    scratch(audio, t + xGapSeconds, { duration: 0.12, startFreq: 2400, endFreq: 1400, q: 0.8, gain: 0.16 })
   } else if (value === TURNS.O) {
     // One continuous stroke that dips low and rises to a bright end (agudo),
     // like the pen going around the circle and lifting off upward. The gain

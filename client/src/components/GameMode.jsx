@@ -48,7 +48,7 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
             {t('common.howToPlay')}
           </button>
       </header>
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#242424] text-white p-4 relative">
+      <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-[#242424] text-white px-4 pb-4 pt-16 relative">
 
         <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
           <div className="absolute top-1/4 left-1/4 transform -translate-x-1/2 -translate-y-1/2 opacity-10">
