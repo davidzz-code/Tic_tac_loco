@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { SettingsIcon, Volume2Icon, VolumeXIcon, PencilIcon } from 'lucide-react'
+import { SettingsIcon, Volume2Icon, VolumeXIcon, PencilIcon, VibrateIcon, VibrateOffIcon, LanguagesIcon, PointerIcon } from 'lucide-react'
+import LanguageToggle from './LanguageToggle'
+import { canVibrate } from '../haptics'
 import { useI18n } from '../i18n/i18n'
+
+// Touch screens get the tap-to-confirm option; it has no effect with a mouse.
+const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 // A whole row acts as the switch: icon tile, label + hint, and the toggle.
 function SettingRow({ icon: Icon, label, hint, checked, onChange }) {
@@ -39,7 +44,7 @@ function SettingRow({ icon: Icon, label, hint, checked, onChange }) {
 }
 
 // Gear button in the game header with a dropdown of preferences.
-export default function SettingsMenu({ soundOn, onSoundChange, showPencil, onShowPencilChange }) {
+export default function SettingsMenu({ soundOn, onSoundChange, hapticsOn, onHapticsChange, confirmTap, onConfirmTapChange, showPencil, onShowPencilChange }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
@@ -84,6 +89,24 @@ export default function SettingsMenu({ soundOn, onSoundChange, showPencil, onSho
             checked={soundOn}
             onChange={onSoundChange}
           />
+          {canVibrate && (
+            <SettingRow
+              icon={hapticsOn ? VibrateIcon : VibrateOffIcon}
+              label={t('settings.haptics')}
+              hint={t('settings.hapticsHint')}
+              checked={hapticsOn}
+              onChange={onHapticsChange}
+            />
+          )}
+          {isTouch && (
+            <SettingRow
+              icon={PointerIcon}
+              label={t('settings.confirmTap')}
+              hint={t('settings.confirmTapHint')}
+              checked={confirmTap}
+              onChange={onConfirmTapChange}
+            />
+          )}
           <SettingRow
             icon={PencilIcon}
             label={t('settings.pencils')}
@@ -91,6 +114,14 @@ export default function SettingsMenu({ soundOn, onSoundChange, showPencil, onSho
             checked={showPencil}
             onChange={onShowPencilChange}
           />
+          {/* Only on narrow phones, where the header has no room for the language toggle. */}
+          <div className="sm:hidden flex items-center gap-3 px-2.5 py-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-yellow-600/20 text-yellow-400">
+              <LanguagesIcon className="h-[18px] w-[18px]" />
+            </span>
+            <span className="flex-1 text-sm font-medium text-gray-100">{t('settings.language')}</span>
+            <LanguageToggle />
+          </div>
         </div>
       )}
     </div>

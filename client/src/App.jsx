@@ -6,7 +6,7 @@ import LanguageToggle from './components/LanguageToggle'
 import { useI18n } from './i18n/i18n'
 import Turns from './components/Turns'
 import Board from './components/Board'
-import { pencilDrawMs } from './components/Pencil'
+import { pencilDrawMs, xGapMs } from './components/Pencil'
 import GameMode from './components/GameMode'
 import RoomManager from './components/RoomManager'
 import confetti from 'canvas-confetti'
@@ -16,6 +16,7 @@ import ConfirmDialog from './components/ConfirmDialog'
 import SettingsMenu from './components/SettingsMenu'
 import { getAiMove } from './aiEngine'
 import { playMark, setMuted, primeAudio } from './sound'
+import { vibrate, setHaptics } from './haptics'
 import { RotateCcwIcon, ArrowLeftIcon } from 'lucide-react'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove } from './board'
 
@@ -84,6 +85,8 @@ function App() {
   })
   const [soundMuted, setSoundMuted] = useState(() => window.localStorage.getItem('sound-muted') === 'true')
   const [showPencil, setShowPencil] = useState(() => window.localStorage.getItem('show-pencil') === 'true')
+  const [hapticsOn, setHapticsOn] = useState(() => window.localStorage.getItem('haptics') !== 'false')
+  const [confirmTap, setConfirmTap] = useState(() => window.localStorage.getItem('confirm-tap') !== 'false')
   const [confirm, setConfirm] = useState(null)
   const [winningLine, setWinningLine] = useState(null)  // the 3 winning sub-board indices, to draw the line
   const [resultVisible, setResultVisible] = useState(false) // delays the winner modal so the winning line is seen
@@ -160,6 +163,21 @@ function App() {
       window.localStorage.setItem('sound-muted', String(next))
       return next
     })
+  }
+
+  useEffect(() => {
+    setHaptics(hapticsOn)
+  }, [hapticsOn])
+
+  function changeHaptics(next) {
+    setHapticsOn(next)
+    window.localStorage.setItem('haptics', String(next))
+    if (next) vibrate(15)
+  }
+
+  function changeConfirmTap(next) {
+    setConfirmTap(next)
+    window.localStorage.setItem('confirm-tap', String(next))
   }
 
   function changeShowPencil(next) {
@@ -307,8 +325,10 @@ function App() {
     const pencilStartMs = reducedMotion ? 0 : Math.max(0, pencilBusyUntilRef.current - now)
     const travelMs = showPencil ? PENCIL_TRAVEL_MS : 0
     const pencilDelayMs = reducedMotion ? 0 : pencilStartMs + travelMs
-    if (!reducedMotion) pencilBusyUntilRef.current = now + pencilStartMs + pencilDrawMs(turn, travelMs)
-    playMark(turn, pencilDelayMs / 1000)
+    if (!reducedMotion) pencilBusyUntilRef.current = now + pencilStartMs + pencilDrawMs(turn, showPencil)
+    playMark(turn, pencilDelayMs / 1000, xGapMs(showPencil) / 1000)
+    // Tap feedback only for the local player's own taps (not AI or remote moves).
+    if (!isRemote && !(gameMode === GAME_MODES.SINGLE && turn === TURNS.O)) vibrate(12)
 
     const newBoard = [...board]
     newBoard[boardIndex] = [...newBoard[boardIndex]]
@@ -339,7 +359,10 @@ function App() {
         gameEnded = true
         const celebrate = gameMode !== GAME_MODES.ONLINE || mainResult.mark === playerSymbol
         setTimeout(() => {
-          if (celebrate) confetti()
+          if (celebrate) {
+            confetti()
+            vibrate([40, 60, 40])
+          }
           setEndGameOpacity('opacity-70 blur-sm')
           setResultVisible(true)
         }, 1500 + pencilDelayMs)
@@ -426,7 +449,9 @@ function App() {
   }
 
   return (
-    <main className="w-screen h-screen flex flex-col justify-center items-center">
+    // Fixed to the visible viewport like an app shell: the document itself never scrolls, so mobile
+    // browsers don't hide their toolbar and drag the header away. Taller screens (menu) scroll inside.
+    <main className="fixed inset-0 overflow-y-auto overscroll-contain flex flex-col items-center pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {isHowToPlayOpen && (
         <HowToPlay setIsHowToPlayOpen={setIsHowToPlayOpen}/>
       )}
@@ -463,7 +488,7 @@ function App() {
               >
                 <ArrowLeftIcon className="h-4 w-4 md:h-5 md:w-5" />
               </button>
-              <h2 className="text-2xl font-semibold md:text-3xl" style={{ lineHeight: 1 }}>Tic Tac Loco</h2>
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold whitespace-nowrap" style={{ lineHeight: 1 }}>Tic Tac Loco</h2>
               {gameMode === GAME_MODES.SINGLE && (
                 <span className="hidden sm:inline-flex items-center leading-none px-2.5 py-1 border border-gray-500 text-gray-300 rounded-full text-xs md:text-sm translate-y-[2px]">
                   {t(`difficulty.${difficulty}`)}
@@ -475,7 +500,7 @@ function App() {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
               {gameMode !== GAME_MODES.ONLINE && (
                 <button
                   className="p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
@@ -497,14 +522,21 @@ function App() {
               <SettingsMenu
                 soundOn={!soundMuted}
                 onSoundChange={toggleSound}
+                hapticsOn={hapticsOn}
+                onHapticsChange={changeHaptics}
+                confirmTap={confirmTap}
+                onConfirmTapChange={changeConfirmTap}
                 showPencil={showPencil}
                 onShowPencilChange={changeShowPencil}
               />
-              <LanguageToggle />
+              {/* On narrow phones the language lives in the settings menu instead. */}
+              <div className="hidden sm:flex">
+                <LanguageToggle />
+              </div>
             </div>
           </header>
           <section className="flex flex-col justify-center items-center w-full h-full">
-            <div className="flex flex-col items-center w-full max-w-md md:max-w-full">
+            <div className="flex flex-col items-center w-full max-w-md md:max-w-full px-3 sm:px-0">
               {gameMode === GAME_MODES.ONLINE && onlineStatus === 'ended' && (
                 <div className="mb-2 px-4 py-2 bg-red-500/20 border border-red-500 text-red-300 rounded-md text-sm">
                   {t('online.opponentLeft')}
@@ -515,7 +547,7 @@ function App() {
                   {displayTurn === playerSymbol ? t('game.yourTurn') : t('game.opponentTurn')}
                 </p>
               )}
-              <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} />
+              <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} />
               <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={isAiThinking} />
               {resultVisible && (
                 <WinnerModal

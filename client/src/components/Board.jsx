@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Square from "./Square";
 import { TURNS } from "../constants";
 import { checkWinnerSmallBoard } from "../board";
-import PencilLayer from "./Pencil";
+import PencilLayer, { xGapMs } from "./Pencil";
 
 const MARK_COLORS = { [TURNS.X]: '#ef4444', [TURNS.O]: '#3b82f6' }; // red-500 / blue-500
 
@@ -39,8 +39,12 @@ function winningLineCoords(combo) {
   return { x1: a.x - ux, y1: a.y - uy, x2: b.x + ux, y2: b.y + uy };
 }
 
-export default function Board({ board, updateBoard, endGameOpacity, activeSquares, gameMode, turn, previewMark, winningLine, winner, lastMove, boardLocked, showPencil }) {
+export default function Board({ board, updateBoard, endGameOpacity, activeSquares, gameMode, turn, previewMark, winningLine, winner, lastMove, boardLocked, showPencil, confirmTap }) {
   const [hovered, setHovered] = useState(null) // cell under the pointer, to hint where the opponent will be sent
+  const [picked, setPicked] = useState(null) // touch: cell tapped once, waiting for the confirming tap
+
+  // Any move (or a reset) drops the pending pick.
+  useEffect(() => setPicked(null), [board])
   const getSquareStyle = (index) => {
     if (index === 4) return 'border-2 border-gray-200'
     if (index === 1 || index === 7) return 'border-x-2 border-gray-200'
@@ -60,15 +64,19 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
   const lineColor = winner === TURNS.O ? '#3b82f6' : '#ef4444'
   const line = winningLine ? winningLineCoords(winningLine) : null
   const delayFor = (cellId) => (lastMove?.cellId === cellId ? lastMove.delayMs : 0)
-  const nextTarget = hovered && previewMark && !boardLocked ? opponentTarget(board, activeSquares, hovered, previewMark) : null
+  const pending = picked && previewMark && !boardLocked ? picked : null
+  const focus = hovered ?? pending
+  const nextTarget = focus && previewMark && !boardLocked ? opponentTarget(board, activeSquares, focus, previewMark) : null
   const hintColor = MARK_COLORS[previewMark === TURNS.X ? TURNS.O : TURNS.X]
 
+  // The board also fits the screen height (header + turn indicator ≈ 12rem) so it never overflows on short phones.
   return (
     <section
-      className={`relative grid grid-cols-3 ${endGameOpacity} mx-auto w-full max-w-[600px] aspect-square`}
+      className={`relative grid grid-cols-3 ${endGameOpacity} mx-auto w-[min(100%,600px,calc(100dvh-12rem))] aspect-square select-none`}
+      style={{ '--x-gap': `${xGapMs(showPencil)}ms` }}
       >
       {board.map((smallBoard, boardIndex) => (
-        <div key={boardIndex} className={`relative grid grid-cols-3 ${getBoardStyle(boardIndex)} aspect-square p-4`}>
+        <div key={boardIndex} className={`relative grid grid-cols-3 ${getBoardStyle(boardIndex)} aspect-square p-1 sm:p-2.5 md:p-4`}>
           <div
             className={`pointer-events-none absolute inset-1 rounded transition-opacity duration-200 ${nextTarget === boardIndex ? 'opacity-100' : 'opacity-0'}`}
             style={{ background: `${hintColor}14`, boxShadow: `inset 0 0 0 1.5px ${hintColor}66` }}
@@ -89,7 +97,10 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
                   previewMark={previewMark}
                   cellId={`${boardIndex}-${squareIndex}`}
                   drawDelayMs={delayFor(`${boardIndex}-${squareIndex}`)}
-                  onHoverChange={(isOver) => setHovered(isOver ? { boardIndex, squareIndex } : null)}
+                  onHover={setHovered}
+                  confirmTap={confirmTap}
+                  isPending={pending?.boardIndex === boardIndex && pending?.squareIndex === squareIndex}
+                  onPick={setPicked}
                 >
                   {square}
                 </Square>

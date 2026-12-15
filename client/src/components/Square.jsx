@@ -1,29 +1,42 @@
+import { memo, useRef } from 'react'
 import { GAME_MODES, TURNS } from '../constants'
 import Mark from './Mark'
 
-export default function Square({ children, boardIndex, squareIndex, updateBoard, isSelected, disableClick = true, style, opacity = 'opacity-100', gameMode, turn, animateMark = false, previewMark = null, cellId, drawDelayMs = 0, onHoverChange }) {
+// Memoized so hovering (which re-renders Board) doesn't redraw all 81 cells.
+export default memo(function Square({ children, boardIndex, squareIndex, updateBoard, isSelected, disableClick = true, style, opacity = 'opacity-100', gameMode, turn, animateMark = false, previewMark = null, cellId, drawDelayMs = 0, onHover, confirmTap = false, isPending = false, onPick }) {
   const selectedStyle = isSelected ? '' : `${opacity}`
   const showGhost = !children && previewMark && !disableClick
+  const pointerTypeRef = useRef('mouse')
 
   function handleClick() {
     if (!disableClick) {
       if (gameMode === GAME_MODES.SINGLE && turn === TURNS.O) return
+      // Touch: the first tap only picks the cell (preview + hint), a second tap on it plays.
+      if (confirmTap && onPick && pointerTypeRef.current !== 'mouse' && !isPending) {
+        if (previewMark && !children) onPick({ boardIndex, squareIndex })
+        return
+      }
       updateBoard(boardIndex, squareIndex)
     }
   }
   return (
     <div
-      className={`group h-full font-bold aspect-square flex justify-center items-center rounded-none transition-opacity duration-300 ${style} ${selectedStyle}`}
+      className={`group h-full font-bold aspect-square flex justify-center items-center rounded-none transition-opacity duration-200 ${style} ${selectedStyle}`}
       onClick={handleClick}
-      onPointerEnter={onHoverChange && ((e) => e.pointerType === 'mouse' && onHoverChange(true))}
-      onPointerLeave={onHoverChange && (() => onHoverChange(false))}
+      onPointerDown={(e) => { pointerTypeRef.current = e.pointerType }}
+      onPointerEnter={onHover && ((e) => e.pointerType === 'mouse' && onHover({ boardIndex, squareIndex }))}
+      onPointerLeave={onHover && (() => onHover(null))}
       data-cell={cellId}
     >
       {children ? (
         <Mark value={children} animate={animateMark} drawDelayMs={drawDelayMs} />
+      ) : showGhost && isPending ? (
+        <span className="pending-cell w-full h-full flex justify-center items-center rounded-md bg-white/10">
+          <Mark value={previewMark} className="opacity-50" />
+        </span>
       ) : showGhost ? (
-        <Mark value={previewMark} className="opacity-0 group-hover:opacity-30 transition-opacity duration-150" />
+        <Mark value={previewMark} className="opacity-0 [@media(hover:hover)]:group-hover:opacity-30 transition-opacity duration-150" />
       ) : null}
     </div>
   );
-}
+})
