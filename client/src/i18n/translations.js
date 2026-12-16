@@ -33,6 +33,7 @@ export const translations = {
     'game.yourTurn': 'Tu turno',
     'game.opponentTurn': 'Turno del rival…',
     'game.aiThinking': 'La IA está pensando',
+    'game.score': 'Marcador',
 
     'result.youWin': '¡Has ganado!',
     'result.youWinAiSub': 'Le has ganado a la IA.',
@@ -46,6 +47,7 @@ export const translations = {
     'result.draw': 'Empate',
     'result.drawSub': 'Nadie consigue el tres en raya.',
     'result.draws': 'empates',
+    'result.duration': 'Duración',
     'result.rematch': 'Revancha',
     'result.changeMode': 'Cambiar modo',
 
@@ -105,6 +107,7 @@ export const translations = {
     'game.yourTurn': 'Your turn',
     'game.opponentTurn': "Opponent's turn…",
     'game.aiThinking': 'The AI is thinking',
+    'game.score': 'Score',
 
     'result.youWin': 'You win!',
     'result.youWinAiSub': 'You beat the AI.',
@@ -118,6 +121,7 @@ export const translations = {
     'result.draw': 'Draw',
     'result.drawSub': 'Nobody gets three in a row.',
     'result.draws': 'draws',
+    'result.duration': 'Duration',
     'result.rematch': 'Rematch',
     'result.changeMode': 'Change mode',
 
