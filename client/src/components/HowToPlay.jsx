@@ -23,7 +23,7 @@ export default function HowToPlay({ setIsHowToPlayOpen }) {
   const hasTwoImages = slides[currentSlide].imgSrc.length === 2;
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-80 flex justify-center items-center z-50">
+    <div className="fixed inset-0 bg-gray-600 bg-opacity-80 flex justify-center items-center z-50 overflow-y-auto pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className={`bg-[#242424] border-2 border-white p-6 rounded-lg mx-6 w-full max-w-xl`}>
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-sm font-semibold text-center">{t('common.howToPlay')}</h2>
