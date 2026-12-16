@@ -68,13 +68,13 @@ export default function SettingsMenu({ soundOn, onSoundChange, hapticsOn, onHapt
   return (
     <div ref={rootRef} className="relative flex">
       <button
-        className={`p-1.5 rounded-full bg-transparent border-0 hover:text-white hover:bg-white/10 transition duration-200 ${open ? 'text-white bg-white/10' : 'text-gray-300'}`}
+        className={`p-2 md:p-1.5 rounded-full bg-transparent border-0 hover:text-white hover:bg-white/10 transition duration-200 ${open ? 'text-white bg-white/10' : 'text-gray-300'}`}
         onClick={() => setOpen((o) => !o)}
         aria-label={t('settings.title')}
         aria-expanded={open}
         title={t('settings.title')}
       >
-        <SettingsIcon className={`h-4 w-4 md:h-5 md:w-5 transition-transform duration-300 ${open ? 'rotate-90' : ''}`} />
+        <SettingsIcon className={`h-6 w-6 md:h-5 md:w-5 transition-transform duration-300 ${open ? 'rotate-90' : ''}`} />
       </button>
       {open && (
         <div className="settings-pop absolute right-0 top-full mt-3 z-50 w-72 max-w-[calc(100vw-2rem)] p-2 rounded-2xl bg-[#2b2b2b]/95 backdrop-blur-md border border-white/10 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">

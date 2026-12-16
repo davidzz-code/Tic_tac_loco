@@ -1,6 +1,8 @@
 import Mark from "./Mark"
 import { GAME_MODES, TURNS } from "../constants"
 import { useI18n } from "../i18n/i18n"
+import { TimerIcon } from "lucide-react"
+import { formatDuration } from "../stopwatch"
 
 // Title/subtitle keys from the local player's point of view.
 function resultKeys(winner, gameMode, playerSymbol) {
@@ -13,7 +15,7 @@ function resultKeys(winner, gameMode, playerSymbol) {
 
 const TITLE_COLOR = { win: 'text-white', lose: 'text-gray-300', draw: 'text-white' }
 
-export default function WinnerModal({ winner, gameMode, playerSymbol, score, onRematch, onChangeMode }) {
+export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, onRematch, onChangeMode }) {
   const { t } = useI18n()
   if (winner === null) return null
 
@@ -40,6 +42,12 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, onR
 
         <h2 id="winner-title" className={`text-3xl font-semibold ${TITLE_COLOR[tone]}`}>{t(title)}</h2>
         <p className="mt-2 text-sm text-gray-400">{t(subtitle)}</p>
+        {durationMs != null && (
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-gray-300 tabular-nums">
+            <TimerIcon className="h-4 w-4 text-gray-400" />
+            {t('result.duration')} {formatDuration(durationMs)}
+          </p>
+        )}
 
         {/* Running score for this session (resets when going back to the menu). */}
         <div className="mt-6 w-full flex justify-center items-center gap-6 py-3 border-y border-gray-600">

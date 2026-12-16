@@ -69,10 +69,10 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
   const nextTarget = focus && previewMark && !boardLocked ? opponentTarget(board, activeSquares, focus, previewMark) : null
   const hintColor = MARK_COLORS[previewMark === TURNS.X ? TURNS.O : TURNS.X]
 
-  // The board also fits the screen height (header + turn indicator ≈ 12rem) so it never overflows on short phones.
+  // The board also fits the screen height (header, clock and players row ≈ 13rem, plus safe areas) so it never overflows on short phones.
   return (
     <section
-      className={`relative grid grid-cols-3 ${endGameOpacity} mx-auto w-[min(100%,600px,calc(100dvh-12rem))] aspect-square select-none`}
+      className={`relative grid grid-cols-3 ${endGameOpacity} mx-auto w-[min(100%,600px,calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] aspect-square select-none`}
       style={{ '--x-gap': `${xGapMs(showPencil)}ms` }}
       >
       {board.map((smallBoard, boardIndex) => (

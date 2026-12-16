@@ -17,6 +17,8 @@ import SettingsMenu from './components/SettingsMenu'
 import { getAiMove } from './aiEngine'
 import { playMark, setMuted, primeAudio } from './sound'
 import { vibrate, setHaptics } from './haptics'
+import { createStopwatch } from './stopwatch'
+import GameClock from './components/GameClock'
 import { RotateCcwIcon, ArrowLeftIcon } from 'lucide-react'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove } from './board'
 
@@ -98,6 +100,9 @@ function App() {
   // Turn shown in the UI; switches together with the sub-board reveal, after the mark is drawn.
   const [displayTurn, setDisplayTurn] = useState(turn)
   const [score, setScore] = useState({ [TURNS.X]: 0, [TURNS.O]: 0, draws: 0 }) // this session, per mode
+  // Game duration: runs from the first move to the end; resumes after a reload of a local game in progress.
+  const [clock] = useState(() => createStopwatch(Number(window.localStorage.getItem('game-elapsed')) || 0))
+  const [gameDurationMs, setGameDurationMs] = useState(null)
 
   const [aiMove, setAiMove] = useState(null)
   const [isAiThinking, setIsAiThinking] = useState(false)
@@ -129,7 +134,31 @@ function App() {
     revealTimersRef.current.clear()
     setBoardLocked(false)
     setDisplayTurn(TURNS.X)
+    clock.reset()
+    setGameDurationMs(null)
+  }, [clock])
+
+  // A local game restored from storage with moves on it keeps its clock running.
+  useEffect(() => {
+    if (clock.elapsed() > 0 && winner === null) clock.start()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Pause the game clock while the app is in the background.
+  useEffect(() => {
+    let pausedByVisibility = false
+    const onVisibilityChange = () => {
+      if (document.hidden && clock.isRunning()) {
+        clock.pause()
+        pausedByVisibility = true
+      } else if (!document.hidden && pausedByVisibility) {
+        clock.start()
+        pausedByVisibility = false
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [clock])
 
   // The AI search runs in a Web Worker so it never blocks the UI thread.
   useEffect(() => {
@@ -287,6 +316,7 @@ function App() {
     window.localStorage.removeItem('board')
     window.localStorage.removeItem('turn')
     window.localStorage.removeItem('active-squares')
+    window.localStorage.removeItem('game-elapsed')
 
     if (gameMode === GAME_MODES.ONLINE) {
       socketRef.current?.emit('resetGame', { roomId })
@@ -340,6 +370,8 @@ function App() {
 
     setLastMove({ mark: turn, cellId: `${boardIndex}-${squareIndex}`, delayMs: pencilDelayMs, startDelayMs: pencilStartMs })
 
+    clock.start()
+
     const smallBoardWinner = checkWinnerSmallBoard(newBoard[boardIndex])
     let gameEnded = false
 
@@ -376,6 +408,11 @@ function App() {
         }, 700 + pencilDelayMs)
       }
     }
+    if (gameEnded) {
+      clock.pause()
+      setGameDurationMs(clock.elapsed())
+    }
+
     const newActiveSquares = redirectMove(newBoard, squareIndex, activeSquares)
     const revealMs = reducedMotion ? 0 : pencilBusyUntilRef.current - now
     if (revealMs > 0) {
@@ -396,6 +433,7 @@ function App() {
       window.localStorage.setItem('board', JSON.stringify(newBoard))
       window.localStorage.setItem('turn', newTurn)
       window.localStorage.setItem('active-squares', JSON.stringify(newActiveSquares))
+      window.localStorage.setItem('game-elapsed', String(Math.round(clock.elapsed())))
     }
 
     if (gameMode === GAME_MODES.SINGLE && newTurn === TURNS.O && !gameEnded) {
@@ -478,15 +516,15 @@ function App() {
         />
       ) : (
         <>
-          <header className={`w-full flex justify-between items-center px-4 py-2 ${endGameOpacity}`}>
+          <header className={`w-full flex justify-between items-center px-2 sm:px-4 py-1 sm:py-2 ${endGameOpacity}`}>
             <div className="flex items-center gap-2 md:gap-3">
               <button
-                className="p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
+                className="p-2 md:p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
                 onClick={requestExit}
                 aria-label={t('game.exitToMenu')}
                 title={t('game.exitToMenu')}
               >
-                <ArrowLeftIcon className="h-4 w-4 md:h-5 md:w-5" />
+                <ArrowLeftIcon className="h-6 w-6 md:h-5 md:w-5" />
               </button>
               <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold whitespace-nowrap" style={{ lineHeight: 1 }}>Tic Tac Loco</h2>
               {gameMode === GAME_MODES.SINGLE && (
@@ -503,21 +541,21 @@ function App() {
             <div className="flex items-center gap-1 sm:gap-2">
               {gameMode !== GAME_MODES.ONLINE && (
                 <button
-                  className="p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
+                  className="p-2 md:p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
                   onClick={requestReset}
                   aria-label={t('game.restart')}
                   title={t('game.restart')}
                 >
-                  <RotateCcwIcon className="h-4 w-4 md:h-5 md:w-5" />
+                  <RotateCcwIcon className="h-6 w-6 md:h-5 md:w-5" />
                 </button>
               )}
               <button
-                className="p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
+                className="p-2 md:p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
                 onClick={() => setIsHowToPlayOpen(true)}
                 aria-label={t('common.howToPlay')}
                 title={t('common.howToPlay')}
               >
-                <span className="inline-flex items-center justify-center h-4 w-4 md:h-5 md:w-5 text-xl md:text-2xl font-bold leading-none">?</span>
+                <span className="inline-flex items-center justify-center h-6 w-6 md:h-5 md:w-5 text-2xl font-bold leading-none">?</span>
               </button>
               <SettingsMenu
                 soundOn={!soundMuted}
@@ -535,31 +573,36 @@ function App() {
               </div>
             </div>
           </header>
-          <section className="flex flex-col justify-center items-center w-full h-full">
-            <div className="flex flex-col items-center w-full max-w-md md:max-w-full px-3 sm:px-0">
+          {/* Spread over the screen: clock on top, board in the middle, players row at the bottom. */}
+          <section className="flex-1 min-h-0 w-full flex flex-col items-center justify-between pb-3 md:pb-6">
+            <div className={`flex flex-col items-center gap-1 pt-1 ${endGameOpacity}`}>
               {gameMode === GAME_MODES.ONLINE && onlineStatus === 'ended' && (
-                <div className="mb-2 px-4 py-2 bg-red-500/20 border border-red-500 text-red-300 rounded-md text-sm">
+                <div className="px-4 py-2 bg-red-500/20 border border-red-500 text-red-300 rounded-md text-sm">
                   {t('online.opponentLeft')}
                 </div>
               )}
               {gameMode === GAME_MODES.ONLINE && onlineStatus === 'playing' && !winner && (
-                <p className={`mb-2 text-sm font-semibold ${displayTurn === playerSymbol ? 'text-green-400' : 'text-gray-400'}`}>
+                <p className={`text-sm font-semibold ${displayTurn === playerSymbol ? 'text-green-400' : 'text-gray-400'}`}>
                   {displayTurn === playerSymbol ? t('game.yourTurn') : t('game.opponentTurn')}
                 </p>
               )}
-              <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} />
-              <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={isAiThinking} />
-              {resultVisible && (
-                <WinnerModal
-                  winner={winner}
-                  gameMode={gameMode}
-                  playerSymbol={playerSymbol}
-                  score={score}
-                  onRematch={resetGame}
-                  onChangeMode={resetGameMode}
-                />
-              )}
+              <GameClock clock={clock} />
             </div>
+            <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
+              <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} />
+            </div>
+            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={isAiThinking} score={score} />
+            {resultVisible && (
+              <WinnerModal
+                winner={winner}
+                gameMode={gameMode}
+                playerSymbol={playerSymbol}
+                score={score}
+                durationMs={gameDurationMs}
+                onRematch={resetGame}
+                onChangeMode={resetGameMode}
+              />
+            )}
           </section>
         </>
       )}
