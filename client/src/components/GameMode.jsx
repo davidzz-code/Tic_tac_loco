@@ -39,7 +39,8 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
 
   return (
     <>
-      <header className='w-full absolute top-0 flex justify-end items-center gap-2 px-4 py-2 z-30'>
+      {/* Absolute boxes ignore main's padding, so the notch / status bar inset is applied here. */}
+      <header className='w-full absolute top-[env(safe-area-inset-top)] flex justify-end items-center gap-2 px-4 py-2 z-30'>
           <LanguageToggle />
           <button
             className="px-3 py-1 border-2 border-white rounded-md hover:bg-gray-800 hover:text-white transition duration-300 text-sm md:text-base"
