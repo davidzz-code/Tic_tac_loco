@@ -14,6 +14,7 @@ import WinnerModal from './components/WinnerModal'
 import HowToPlay from './components/HowToPlay'
 import StatsModal from './components/StatsModal'
 import { recordGame } from './stats'
+import { unlockAchievements } from './achievements'
 import ConfirmDialog from './components/ConfirmDialog'
 import SettingsMenu from './components/SettingsMenu'
 import { getAiMove } from './aiEngine'
@@ -41,8 +42,8 @@ const createActiveSquares = () =>
 function App() {
   const { t } = useI18n()
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false)
-  const [isStatsOpen, setIsStatsOpen] = useState(false)
-  const closeStats = useCallback(() => setIsStatsOpen(false), [])
+  const [statsTab, setStatsTab] = useState(null) // 'stats' | 'achievements' while the stats screen is open
+  const closeStats = useCallback(() => setStatsTab(null), [])
   const [board, setBoard] = useState(() => {
     try {
       const boardFromStorage = window.localStorage.getItem('board')
@@ -107,6 +108,8 @@ function App() {
   // Game duration: runs from the first move to the end; resumes after a reload of a local game in progress.
   const [clock] = useState(() => createStopwatch(Number(window.localStorage.getItem('game-elapsed')) || 0))
   const [gameDurationMs, setGameDurationMs] = useState(null)
+  const [newAchievements, setNewAchievements] = useState([]) // unlocked by the game that just ended
+  const maxDeficitRef = useRef(0) // largest sub-board lead the rival had this game (for "comeback")
 
   const [aiMove, setAiMove] = useState(null)
   const [isAiThinking, setIsAiThinking] = useState(false)
@@ -140,6 +143,8 @@ function App() {
     setDisplayTurn(TURNS.X)
     clock.reset()
     setGameDurationMs(null)
+    setNewAchievements([])
+    maxDeficitRef.current = 0
   }, [clock])
 
   // A local game restored from storage with moves on it keeps its clock running.
@@ -348,14 +353,30 @@ function App() {
     socketRef.current?.emit('joinRoom', code)
   }
 
-  function saveGameStats(endResult, durationMs) {
-    if (gameMode === GAME_MODES.DOUBLE) {
-      recordGame({ mode: 'local', outcome: endResult === TURNS.X ? 'x' : endResult === TURNS.O ? 'o' : 'draw', durationMs })
-      return
+  // The local player's mark; null in 2-player games on one device.
+  function myMark() {
+    if (gameMode === GAME_MODES.SINGLE) return TURNS.X
+    if (gameMode === GAME_MODES.ONLINE) return playerSymbol
+    return null
+  }
+
+  const countSubBoards = (board, mark) => board.filter((sub) => sub === mark).length
+
+  function saveGameStats(endResult, durationMs, finalBoard, combo) {
+    const me = myMark()
+    const mode = gameMode === GAME_MODES.SINGLE ? 'ai' : gameMode === GAME_MODES.ONLINE ? 'online' : 'local'
+    const outcome = !me
+      ? (endResult === TURNS.X ? 'x' : endResult === TURNS.O ? 'o' : 'draw')
+      : (endResult === false ? 'draw' : endResult === me ? 'win' : 'loss')
+    const stats = recordGame({ mode, difficulty, outcome, durationMs })
+    const rival = me === TURNS.X ? TURNS.O : TURNS.X
+    const game = {
+      mode, difficulty, outcome, durationMs, combo,
+      mySubBoards: me ? countSubBoards(finalBoard, me) : 0,
+      rivalSubBoards: me ? countSubBoards(finalBoard, rival) : 0,
+      maxDeficit: maxDeficitRef.current,
     }
-    const me = gameMode === GAME_MODES.SINGLE ? TURNS.X : playerSymbol
-    const outcome = endResult === false ? 'draw' : endResult === me ? 'win' : 'loss'
-    recordGame({ mode: gameMode === GAME_MODES.SINGLE ? 'ai' : 'online', difficulty, outcome, durationMs })
+    setNewAchievements(unlockAchievements({ stats, game }))
   }
 
   function updateBoard(boardIndex, squareIndex, isRemote = false) {
@@ -389,9 +410,15 @@ function App() {
     const smallBoardWinner = checkWinnerSmallBoard(newBoard[boardIndex])
     let gameEnded = false
     let endResult = null // winning mark, or false for a draw
+    let endCombo = null
 
     if (smallBoardWinner) {
       newBoard[boardIndex] = smallBoardWinner
+      const me = myMark()
+      if (me) {
+        const rival = me === TURNS.X ? TURNS.O : TURNS.X
+        maxDeficitRef.current = Math.max(maxDeficitRef.current, countSubBoards(newBoard, rival) - countSubBoards(newBoard, me))
+      }
       setBoard(newBoard)
       setLastMove({ mark: turn, cellId: `${boardIndex}-big`, delayMs: pencilDelayMs, startDelayMs: pencilStartMs })
 
@@ -405,6 +432,7 @@ function App() {
         setScore((s) => ({ ...s, [mainResult.mark]: s[mainResult.mark] + 1 }))
         gameEnded = true
         endResult = mainResult.mark
+        endCombo = mainResult.combo
         const celebrate = gameMode !== GAME_MODES.ONLINE || mainResult.mark === playerSymbol
         setTimeout(() => {
           if (celebrate) {
@@ -428,7 +456,7 @@ function App() {
     if (gameEnded) {
       clock.pause()
       setGameDurationMs(clock.elapsed())
-      saveGameStats(endResult, clock.elapsed())
+      saveGameStats(endResult, clock.elapsed(), newBoard, endCombo)
     }
 
     const newActiveSquares = redirectMove(newBoard, squareIndex, activeSquares)
@@ -508,7 +536,7 @@ function App() {
     // Fixed to the visible viewport like an app shell: the document itself never scrolls, so mobile
     // browsers don't hide their toolbar and drag the header away. Taller screens (menu) scroll inside.
     <main className="fixed inset-0 overflow-y-auto overscroll-contain flex flex-col items-center pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-      {isStatsOpen && <StatsModal onClose={closeStats} />}
+      {statsTab && <StatsModal initialTab={statsTab} onClose={closeStats} />}
       {isHowToPlayOpen && (
         <HowToPlay setIsHowToPlayOpen={setIsHowToPlayOpen}/>
       )}
@@ -523,7 +551,7 @@ function App() {
         onCancel={() => setConfirm(null)}
       />
       {!isGameModeSelected ? (
-        <GameMode setIsGameModeSelected={setIsGameModeSelected} setGameMode={setGameMode} setIsHowToPlayOpen={setIsHowToPlayOpen} onOpenStats={() => setIsStatsOpen(true)} setDifficulty={setDifficulty}/>
+        <GameMode setIsGameModeSelected={setIsGameModeSelected} setGameMode={setGameMode} setIsHowToPlayOpen={setIsHowToPlayOpen} onOpenStats={() => setStatsTab('stats')} onOpenAchievements={() => setStatsTab('achievements')} setDifficulty={setDifficulty}/>
       ) : inOnlineLobby ? (
         <RoomManager
           onlineStatus={onlineStatus}
@@ -620,7 +648,9 @@ function App() {
                 durationMs={gameDurationMs}
                 onRematch={resetGame}
                 onChangeMode={resetGameMode}
-                onShowStats={() => setIsStatsOpen(true)}
+                newAchievements={newAchievements}
+                onShowStats={() => setStatsTab('stats')}
+                onShowAchievements={() => setStatsTab('achievements')}
               />
             )}
           </section>
