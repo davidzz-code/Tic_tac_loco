@@ -12,6 +12,8 @@ import RoomManager from './components/RoomManager'
 import confetti from 'canvas-confetti'
 import WinnerModal from './components/WinnerModal'
 import HowToPlay from './components/HowToPlay'
+import StatsModal from './components/StatsModal'
+import { recordGame } from './stats'
 import ConfirmDialog from './components/ConfirmDialog'
 import SettingsMenu from './components/SettingsMenu'
 import { getAiMove } from './aiEngine'
@@ -39,6 +41,8 @@ const createActiveSquares = () =>
 function App() {
   const { t } = useI18n()
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false)
+  const [isStatsOpen, setIsStatsOpen] = useState(false)
+  const closeStats = useCallback(() => setIsStatsOpen(false), [])
   const [board, setBoard] = useState(() => {
     try {
       const boardFromStorage = window.localStorage.getItem('board')
@@ -344,6 +348,16 @@ function App() {
     socketRef.current?.emit('joinRoom', code)
   }
 
+  function saveGameStats(endResult, durationMs) {
+    if (gameMode === GAME_MODES.DOUBLE) {
+      recordGame({ mode: 'local', outcome: endResult === TURNS.X ? 'x' : endResult === TURNS.O ? 'o' : 'draw', durationMs })
+      return
+    }
+    const me = gameMode === GAME_MODES.SINGLE ? TURNS.X : playerSymbol
+    const outcome = endResult === false ? 'draw' : endResult === me ? 'win' : 'loss'
+    recordGame({ mode: gameMode === GAME_MODES.SINGLE ? 'ai' : 'online', difficulty, outcome, durationMs })
+  }
+
   function updateBoard(boardIndex, squareIndex, isRemote = false) {
     if (board[boardIndex][squareIndex] || winner) return
     // Online turn lock: ignore local clicks when it isn't your turn.
@@ -374,6 +388,7 @@ function App() {
 
     const smallBoardWinner = checkWinnerSmallBoard(newBoard[boardIndex])
     let gameEnded = false
+    let endResult = null // winning mark, or false for a draw
 
     if (smallBoardWinner) {
       newBoard[boardIndex] = smallBoardWinner
@@ -389,6 +404,7 @@ function App() {
         setWinningLine(mainResult.combo)
         setScore((s) => ({ ...s, [mainResult.mark]: s[mainResult.mark] + 1 }))
         gameEnded = true
+        endResult = mainResult.mark
         const celebrate = gameMode !== GAME_MODES.ONLINE || mainResult.mark === playerSymbol
         setTimeout(() => {
           if (celebrate) {
@@ -402,6 +418,7 @@ function App() {
         setWinner(false)
         setScore((s) => ({ ...s, draws: s.draws + 1 }))
         gameEnded = true
+        endResult = false
         setTimeout(() => {
           setEndGameOpacity('opacity-70 blur-sm')
           setResultVisible(true)
@@ -411,6 +428,7 @@ function App() {
     if (gameEnded) {
       clock.pause()
       setGameDurationMs(clock.elapsed())
+      saveGameStats(endResult, clock.elapsed())
     }
 
     const newActiveSquares = redirectMove(newBoard, squareIndex, activeSquares)
@@ -490,6 +508,7 @@ function App() {
     // Fixed to the visible viewport like an app shell: the document itself never scrolls, so mobile
     // browsers don't hide their toolbar and drag the header away. Taller screens (menu) scroll inside.
     <main className="fixed inset-0 overflow-y-auto overscroll-contain flex flex-col items-center pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      {isStatsOpen && <StatsModal onClose={closeStats} />}
       {isHowToPlayOpen && (
         <HowToPlay setIsHowToPlayOpen={setIsHowToPlayOpen}/>
       )}
@@ -504,7 +523,7 @@ function App() {
         onCancel={() => setConfirm(null)}
       />
       {!isGameModeSelected ? (
-        <GameMode setIsGameModeSelected={setIsGameModeSelected} setGameMode={setGameMode} setIsHowToPlayOpen={setIsHowToPlayOpen} setDifficulty={setDifficulty}/>
+        <GameMode setIsGameModeSelected={setIsGameModeSelected} setGameMode={setGameMode} setIsHowToPlayOpen={setIsHowToPlayOpen} onOpenStats={() => setIsStatsOpen(true)} setDifficulty={setDifficulty}/>
       ) : inOnlineLobby ? (
         <RoomManager
           onlineStatus={onlineStatus}
@@ -601,6 +620,7 @@ function App() {
                 durationMs={gameDurationMs}
                 onRematch={resetGame}
                 onChangeMode={resetGameMode}
+                onShowStats={() => setIsStatsOpen(true)}
               />
             )}
           </section>

@@ -1,7 +1,7 @@
 import Mark from "./Mark"
 import { GAME_MODES, TURNS } from "../constants"
 import { useI18n } from "../i18n/i18n"
-import { TimerIcon } from "lucide-react"
+import { TimerIcon, BarChart3Icon } from "lucide-react"
 import { formatDuration } from "../stopwatch"
 
 // Title/subtitle keys from the local player's point of view.
@@ -15,7 +15,7 @@ function resultKeys(winner, gameMode, playerSymbol) {
 
 const TITLE_COLOR = { win: 'text-white', lose: 'text-gray-300', draw: 'text-white' }
 
-export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, onRematch, onChangeMode }) {
+export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, onRematch, onChangeMode, onShowStats }) {
   const { t } = useI18n()
   if (winner === null) return null
 
@@ -80,6 +80,13 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
             {t('result.rematch')}
           </button>
         </footer>
+        <button
+          className="mt-4 flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-transparent border-0 text-sm text-gray-400 hover:text-white transition-colors duration-200"
+          onClick={onShowStats}
+        >
+          <BarChart3Icon className="h-4 w-4 text-yellow-500" />
+          {t('result.showStats')}
+        </button>
       </div>
     </section>
   )
