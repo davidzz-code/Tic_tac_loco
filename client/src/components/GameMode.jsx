@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { GAME_MODES, DIFFICULTY } from "../constants"
-import { XIcon, CircleIcon, UserIcon, CpuIcon, GlobeIcon, BarChart3Icon } from "lucide-react"
+import { XIcon, CircleIcon, UserIcon, CpuIcon, GlobeIcon, BarChart3Icon, TrophyIcon } from "lucide-react"
 import { useI18n } from "../i18n/i18n"
 import LanguageToggle from "./LanguageToggle"
 
@@ -12,7 +12,7 @@ const DIFFICULTY_STYLES = {
   [DIFFICULTY.HARD]: 'hover:border-red-500 hover:text-red-700',
 }
 
-export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowToPlayOpen, onOpenStats, setDifficulty }) {
+export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowToPlayOpen, onOpenStats, onOpenAchievements, setDifficulty }) {
   const { t } = useI18n()
   const [choosingDifficulty, setChoosingDifficulty] = useState(false)
 
@@ -41,6 +41,14 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
     <>
       {/* Absolute boxes ignore main's padding, so the notch / status bar inset is applied here. */}
       <header className='w-full absolute top-[env(safe-area-inset-top)] flex justify-end items-center gap-2 px-4 py-2 z-30'>
+          <button
+            className="p-2 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
+            onClick={onOpenAchievements}
+            aria-label={t('achievements.title')}
+            title={t('achievements.title')}
+          >
+            <TrophyIcon className="h-6 w-6 md:h-5 md:w-5" />
+          </button>
           <button
             className="p-2 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
             onClick={onOpenStats}
