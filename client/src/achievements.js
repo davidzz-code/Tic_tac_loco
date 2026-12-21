@@ -1,6 +1,6 @@
 import {
   TrophyIcon, Gamepad2Icon, InfinityIcon, GraduationCapIcon, BrainIcon, CrownIcon, FlameIcon, RocketIcon,
-  ShieldIcon, ZapIcon, TrendingUpIcon, SwordsIcon, StarIcon, HourglassIcon, HandshakeIcon, SofaIcon, GlobeIcon, MedalIcon,
+  ShieldIcon, ZapIcon, BookOpenCheckIcon, TrendingUpIcon, SwordsIcon, StarIcon, HourglassIcon, HandshakeIcon, SofaIcon, GlobeIcon, MedalIcon,
 } from 'lucide-react'
 import { DIFFICULTY } from './constants'
 
@@ -20,6 +20,7 @@ export const totalPlayed = (stats) =>
 // live in i18n under achievement.<id>.name / .desc.
 // `progress` (optional) returns [current, goal] for count-based ones.
 export const ACHIEVEMENTS = [
+  { id: 'tutorial', icon: BookOpenCheckIcon, check: () => false }, // unlocked by the guided game (unlockById)
   { id: 'first_win', icon: TrophyIcon, check: ({ game }) => game.outcome === 'win' },
   { id: 'games_10', icon: Gamepad2Icon, progress: ({ stats }) => [totalPlayed(stats), 10] },
   { id: 'games_50', icon: InfinityIcon, progress: ({ stats }) => [totalPlayed(stats), 50] },
@@ -74,6 +75,20 @@ export function unlockAchievements(ctx) {
     console.error('Error saving achievements to storage:', error)
   }
   return fresh
+}
+
+// For achievements earned outside a game (e.g. the guided game). Returns it if newly unlocked.
+export function unlockById(id) {
+  const unlocked = loadUnlocked()
+  const achievement = ACHIEVEMENTS.find((a) => a.id === id)
+  if (!achievement || unlocked[id]) return null
+  unlocked[id] = new Date().toISOString()
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocked))
+  } catch (error) {
+    console.error('Error saving achievements to storage:', error)
+  }
+  return achievement
 }
 
 export function resetAchievements() {

@@ -98,6 +98,44 @@ body {
   animation: ttl-achievement-pop 0.45s ease-out 0.35s both;
 }
 
+/* Guided game: the cell the player has to tap */
+@keyframes ttl-target-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.tutorial-target {
+  background: rgba(234, 179, 8, 0.15);
+  box-shadow: inset 0 0 0 2px rgba(234, 179, 8, 0.9);
+  animation: ttl-target-pulse 1.2s ease-in-out infinite;
+}
+
+/* Guided game: green rings / arrows that draw themselves, and parts that fade in after them */
+.anno-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ttl-winning-line 0.35s ease-out forwards;
+}
+
+@keyframes ttl-anno-fade {
+  to { opacity: 1; }
+}
+
+.anno-fade {
+  opacity: 0;
+  animation: ttl-anno-fade 0.25s ease-out forwards;
+}
+
+/* Guided game: final sheet slides up from the bottom */
+@keyframes ttl-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sheet-up {
+  animation: ttl-sheet-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Settings dropdown: drops in from the gear button */
 @keyframes ttl-pop-in {
   from { opacity: 0; transform: translateY(-6px) scale(0.96); }
@@ -111,6 +149,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .settings-pop,
+  .anno-fade,
+  .sheet-up,
+  .tutorial-target,
   .achievement-pop,
   .pending-cell,
   .winner-modal {
@@ -120,9 +161,13 @@ body {
     animation: none;
     stroke-dashoffset: 0;
   }
-  .winning-line {
+  .winning-line,
+  .anno-draw {
     animation: none;
     stroke-dashoffset: 0;
+  }
+  .anno-fade {
+    opacity: 1;
   }
 }
 

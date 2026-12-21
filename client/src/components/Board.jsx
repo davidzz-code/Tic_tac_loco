@@ -39,7 +39,7 @@ function winningLineCoords(combo) {
   return { x1: a.x - ux, y1: a.y - uy, x2: b.x + ux, y2: b.y + uy };
 }
 
-export default function Board({ board, updateBoard, endGameOpacity, activeSquares, gameMode, turn, previewMark, winningLine, winner, lastMove, boardLocked, showPencil, confirmTap }) {
+export default function Board({ board, updateBoard, endGameOpacity, activeSquares, gameMode, turn, previewMark, winningLine, winner, lastMove, boardLocked, showPencil, confirmTap, highlightBoard = null, highlightCell = null, reservedHeight = '13rem' }) {
   const [hovered, setHovered] = useState(null) // cell under the pointer, to hint where the opponent will be sent
   const [picked, setPicked] = useState(null) // touch: cell tapped once, waiting for the confirming tap
 
@@ -61,24 +61,33 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
     return borderStyle
   };
 
-  const lineColor = winner === TURNS.O ? '#3b82f6' : '#ef4444'
+  // Lighter tint of the winner's colour (blue-300 / red-300) over a dark halo, so the line
+  // reads as its own layer instead of blending into the marks it crosses.
+  const lineColor = winner === TURNS.O ? '#93c5fd' : '#fca5a5'
   const line = winningLine ? winningLineCoords(winningLine) : null
   const delayFor = (cellId) => (lastMove?.cellId === cellId ? lastMove.delayMs : 0)
   const pending = picked && previewMark && !boardLocked ? picked : null
   const focus = hovered ?? pending
   const nextTarget = focus && previewMark && !boardLocked ? opponentTarget(board, activeSquares, focus, previewMark) : null
-  const hintColor = MARK_COLORS[previewMark === TURNS.X ? TURNS.O : TURNS.X]
+  const hintColor = MARK_COLORS[previewMark === TURNS.O ? TURNS.X : TURNS.O]
+  // A forced highlight (guided game) wins over the hover / tap hint.
+  const shownTarget = highlightBoard ?? nextTarget
 
-  // The board also fits the screen height (header, clock and players row ≈ 13rem, plus safe areas) so it never overflows on short phones.
+  // The board also fits the screen height (minus what's around it: header, clock and players row ≈ 13rem, plus safe areas)
+  // so it never overflows on short phones.
   return (
     <section
-      className={`relative grid grid-cols-3 ${endGameOpacity} mx-auto w-[min(100%,600px,calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] aspect-square select-none`}
-      style={{ '--x-gap': `${xGapMs(showPencil)}ms` }}
+      data-board
+      className={`relative grid grid-cols-3 ${endGameOpacity} mx-auto aspect-square select-none`}
+      style={{
+        width: `min(100%, 600px, calc(100dvh - ${reservedHeight} - env(safe-area-inset-top) - env(safe-area-inset-bottom)))`,
+        '--x-gap': `${xGapMs(showPencil)}ms`,
+      }}
       >
       {board.map((smallBoard, boardIndex) => (
-        <div key={boardIndex} className={`relative grid grid-cols-3 ${getBoardStyle(boardIndex)} aspect-square p-1 sm:p-2.5 md:p-4`}>
+        <div key={boardIndex} data-subboard={boardIndex} className={`relative grid grid-cols-3 ${getBoardStyle(boardIndex)} aspect-square p-1 sm:p-2.5 md:p-4`}>
           <div
-            className={`pointer-events-none absolute inset-1 rounded transition-opacity duration-200 ${nextTarget === boardIndex ? 'opacity-100' : 'opacity-0'}`}
+            className={`pointer-events-none absolute inset-1 rounded transition-opacity duration-200 ${shownTarget === boardIndex ? 'opacity-100' : 'opacity-0'}`}
             style={{ background: `${hintColor}14`, boxShadow: `inset 0 0 0 1.5px ${hintColor}66` }}
           />
           {
@@ -101,6 +110,7 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
                   confirmTap={confirmTap}
                   isPending={pending?.boardIndex === boardIndex && pending?.squareIndex === squareIndex}
                   onPick={setPicked}
+                  highlighted={highlightCell === `${boardIndex}-${squareIndex}`}
                 >
                   {square}
                 </Square>
@@ -130,15 +140,18 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
         >
-          <line
-            x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2}
-            stroke={lineColor}
-            strokeWidth="3"
-            strokeLinecap="round"
-            pathLength="1"
-            className="winning-line"
-            style={{ animationDelay: `${lastMove?.delayMs ?? 0}ms` }}
-          />
+          {[{ stroke: '#242424', width: 5 }, { stroke: lineColor, width: 2.6 }].map(({ stroke, width }) => (
+            <line
+              key={stroke}
+              x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2}
+              stroke={stroke}
+              strokeWidth={width}
+              strokeLinecap="round"
+              pathLength="1"
+              className="winning-line"
+              style={{ animationDelay: `${lastMove?.delayMs ?? 0}ms` }}
+            />
+          ))}
         </svg>
       )}
       {showPencil && <PencilLayer lastMove={lastMove} />}

@@ -12,7 +12,7 @@ const DIFFICULTY_STYLES = {
   [DIFFICULTY.HARD]: 'hover:border-red-500 hover:text-red-700',
 }
 
-export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowToPlayOpen, onOpenStats, onOpenAchievements, setDifficulty }) {
+export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowToPlayOpen, onOpenStats, onOpenAchievements, setDifficulty, guardStart = (action) => action() }) {
   const { t } = useI18n()
   const [choosingDifficulty, setChoosingDifficulty] = useState(false)
 
@@ -24,11 +24,11 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
   }
 
   function handleClickDoublePlayer() {
-    startGame(GAME_MODES.DOUBLE)
+    guardStart(() => startGame(GAME_MODES.DOUBLE))
   }
 
   function handleClickOnline() {
-    startGame(GAME_MODES.ONLINE)
+    guardStart(() => startGame(GAME_MODES.ONLINE))
   }
 
   function handleSelectDifficulty(level) {
@@ -117,7 +117,7 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
         ) : (
           <div className="flex flex-row flex-wrap gap-6 w-full max-w-3xl items-stretch justify-center z-10">
             <button
-              onClick={() => setChoosingDifficulty(true)}
+              onClick={() => guardStart(() => setChoosingDifficulty(true))}
               className="w-44 h-36 flex flex-col items-center justify-center p-4 bg-gray-200 text-[#242424] rounded-lg border-0 hover:scale-105 hover:ring-4 hover:ring-[#EF4444]/60 transition-all duration-200 ease-in-out group"
             >
               <div className="flex items-center gap-2 group-hover:text-[#EF4444] transition-colors duration-200">

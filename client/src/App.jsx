@@ -13,8 +13,9 @@ import confetti from 'canvas-confetti'
 import WinnerModal from './components/WinnerModal'
 import HowToPlay from './components/HowToPlay'
 import StatsModal from './components/StatsModal'
-import { recordGame } from './stats'
-import { unlockAchievements } from './achievements'
+import Tutorial, { TUTORIAL_DONE_KEY } from './components/Tutorial'
+import { recordGame, loadStats } from './stats'
+import { unlockAchievements, totalPlayed } from './achievements'
 import ConfirmDialog from './components/ConfirmDialog'
 import SettingsMenu from './components/SettingsMenu'
 import { getAiMove } from './aiEngine'
@@ -44,6 +45,7 @@ function App() {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false)
   const [statsTab, setStatsTab] = useState(null) // 'stats' | 'achievements' while the stats screen is open
   const closeStats = useCallback(() => setStatsTab(null), [])
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const [board, setBoard] = useState(() => {
     try {
       const boardFromStorage = window.localStorage.getItem('board')
@@ -506,6 +508,42 @@ function App() {
   // Only warn about reset/exit when there's an in-progress board to lose.
   const boardHasMoves = board.some((sub) => (typeof sub === 'string' ? true : sub.some(Boolean)))
 
+  // Before the very first game, offer the guided game once.
+  function guardStart(action) {
+    if (window.localStorage.getItem(TUTORIAL_DONE_KEY) || totalPlayed(loadStats()) > 0) {
+      action()
+      return
+    }
+    setConfirm({
+      title: t('tutorial.offerTitle'),
+      message: t('tutorial.offerMsg'),
+      confirmLabel: t('tutorial.offerConfirm'),
+      cancelLabel: t('tutorial.offerCancel'),
+      danger: false,
+      onConfirm: () => setTutorialOpen(true),
+      onCancel: () => {
+        window.localStorage.setItem(TUTORIAL_DONE_KEY, 'skipped')
+        action()
+      },
+    })
+  }
+
+  function startTutorial() {
+    setIsHowToPlayOpen(false)
+    setTutorialOpen(true)
+  }
+
+  function playAiAfterTutorial() {
+    setTutorialOpen(false)
+    resetGame()
+    setDifficulty(DIFFICULTY.EASY)
+    window.localStorage.setItem('difficulty', DIFFICULTY.EASY)
+    setGameMode(GAME_MODES.SINGLE)
+    setIsGameModeSelected(true)
+    window.localStorage.setItem('game-mode', GAME_MODES.SINGLE)
+    window.localStorage.setItem('is-game-mode-selected', true)
+  }
+
   function requestReset() {
     if (boardHasMoves && winner === null) {
       setConfirm({
@@ -538,20 +576,22 @@ function App() {
     <main className="fixed inset-0 overflow-y-auto overscroll-contain flex flex-col items-center pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {statsTab && <StatsModal initialTab={statsTab} onClose={closeStats} />}
       {isHowToPlayOpen && (
-        <HowToPlay setIsHowToPlayOpen={setIsHowToPlayOpen}/>
+        <HowToPlay setIsHowToPlayOpen={setIsHowToPlayOpen} onStartTutorial={!isGameModeSelected && !tutorialOpen ? startTutorial : undefined}/>
       )}
       <ConfirmDialog
         open={!!confirm}
         title={confirm?.title}
         message={confirm?.message}
         confirmLabel={confirm?.confirmLabel}
-        cancelLabel={t('common.cancel')}
-        danger
+        cancelLabel={confirm?.cancelLabel ?? t('common.cancel')}
+        danger={confirm?.danger ?? true}
         onConfirm={() => { confirm?.onConfirm?.(); setConfirm(null) }}
-        onCancel={() => setConfirm(null)}
+        onCancel={() => { confirm?.onCancel?.(); setConfirm(null) }}
       />
-      {!isGameModeSelected ? (
-        <GameMode setIsGameModeSelected={setIsGameModeSelected} setGameMode={setGameMode} setIsHowToPlayOpen={setIsHowToPlayOpen} onOpenStats={() => setStatsTab('stats')} onOpenAchievements={() => setStatsTab('achievements')} setDifficulty={setDifficulty}/>
+      {tutorialOpen ? (
+        <Tutorial onExit={() => setTutorialOpen(false)} onPlayAi={playAiAfterTutorial} />
+      ) : !isGameModeSelected ? (
+        <GameMode guardStart={guardStart} setIsGameModeSelected={setIsGameModeSelected} setGameMode={setGameMode} setIsHowToPlayOpen={setIsHowToPlayOpen} onOpenStats={() => setStatsTab('stats')} onOpenAchievements={() => setStatsTab('achievements')} setDifficulty={setDifficulty}/>
       ) : inOnlineLobby ? (
         <RoomManager
           onlineStatus={onlineStatus}
