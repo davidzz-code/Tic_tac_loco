@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { GraduationCapIcon } from 'lucide-react'
 import { useI18n } from '../i18n/i18n';
 import { tutorialSlides } from '../i18n/translations';
 
-export default function HowToPlay({ setIsHowToPlayOpen }) {
+export default function HowToPlay({ setIsHowToPlayOpen, onStartTutorial }) {
   const { t, lang } = useI18n();
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -30,13 +31,23 @@ export default function HowToPlay({ setIsHowToPlayOpen }) {
           <button onClick={closeHowToPlay} className="text-md px-4 py-2 font-bold">X</button>
         </div>
 
+        {onStartTutorial && (
+          <button
+            className="mb-5 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-yellow-600/50 bg-yellow-600/10 text-sm font-medium text-white hover:bg-yellow-600/20 transition-colors"
+            onClick={onStartTutorial}
+          >
+            <GraduationCapIcon className="h-5 w-5 text-yellow-400" />
+            {t('tutorial.learnByPlaying')}
+          </button>
+        )}
+
         {/* Contenido */}
         <div className="flex flex-col items-center text-center">
           <div className="w-3/4">
-            <p className="flex justify-center items-center gap-2 text-2xl mb-3">
+            <div className="flex justify-center items-center gap-2 text-2xl mb-3">
               <span role="img" aria-label="objetivo">{slides[currentSlide].emoji}</span>
               <h2 className="font-semibold">{slides[currentSlide].title}</h2>
-            </p>
+            </div>
             <p className='text-lg mb-4'>{slides[currentSlide].text}</p>
             <p className='text-lg'>{slides[currentSlide].secondText}</p>
           </div>
