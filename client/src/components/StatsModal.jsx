@@ -7,7 +7,7 @@ import { useI18n } from '../i18n/i18n'
 import Mark from './Mark'
 import ConfirmDialog from './ConfirmDialog'
 import AchievementsList from './AchievementsList'
-import { totalPlayed as countPlayed } from '../achievements'
+import { totalPlayed as countPlayed, syncAchievementsFromStats } from '../achievements'
 
 function formatPlayTime(ms) {
   const minutes = Math.floor(ms / 60000)
@@ -72,7 +72,11 @@ const SWIPE_MIN_PX = 50
 
 export default function StatsModal({ initialTab = 'stats', onClose }) {
   const { t } = useI18n()
-  const [stats, setStats] = useState(loadStats)
+  const [stats, setStats] = useState(() => {
+    const saved = loadStats()
+    syncAchievementsFromStats(saved)
+    return saved
+  })
   const [confirmReset, setConfirmReset] = useState(false)
   const [tab, setTab] = useState(initialTab)
   const tabIndex = TABS.findIndex(([id]) => id === tab)

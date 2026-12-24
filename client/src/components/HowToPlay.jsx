@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GraduationCapIcon } from 'lucide-react'
 import { useI18n } from '../i18n/i18n';
 import { tutorialSlides } from '../i18n/translations';
@@ -21,14 +21,30 @@ export default function HowToPlay({ setIsHowToPlayOpen, onStartTutorial }) {
     setIsHowToPlayOpen(false);
   }
 
+  useEffect(() => {
+    const onKeyDown = (e) => e.key === 'Escape' && closeHowToPlay()
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const hasTwoImages = slides[currentSlide].imgSrc.length === 2;
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-80 flex justify-center items-center z-50 overflow-y-auto pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className={`bg-[#242424] border-2 border-white p-6 rounded-lg mx-6 w-full max-w-xl`}>
+    <div
+      className="fixed inset-0 bg-gray-600 bg-opacity-80 flex justify-center items-center z-50 overflow-y-auto pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+      onClick={closeHowToPlay}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('common.howToPlay')}
+        className={`bg-[#242424] border-2 border-white p-6 rounded-lg mx-6 w-full max-w-xl`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-sm font-semibold text-center">{t('common.howToPlay')}</h2>
-          <button onClick={closeHowToPlay} className="text-md px-4 py-2 font-bold">X</button>
+          <button onClick={closeHowToPlay} aria-label={t('common.close')} className="text-md px-4 py-2 font-bold">X</button>
         </div>
 
         {onStartTutorial && (

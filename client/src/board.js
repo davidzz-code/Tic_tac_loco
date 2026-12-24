@@ -53,11 +53,15 @@ export function findMainWinner(boardToCheck) {
   return null
 }
 
+// A sub-board can still be played if it isn't won and has a free cell. A full
+// board with no winner is closed too (same rule as the AI engine).
+export function isPlayable(subBoard) {
+  return Array.isArray(subBoard) && subBoard.some((cell) => cell === null)
+}
+
+// No main-board winner and nowhere left to play: the game is a draw.
 export function checkEndGame(boardToCheck) {
-  for (const smallBoard of boardToCheck) {
-    if (Array.isArray(smallBoard)) return false
-  }
-  return true
+  return !boardToCheck.some(isPlayable)
 }
 
 export function redirectMove(newBoard, squareIndex, activeSquares) {
@@ -73,8 +77,9 @@ export function redirectMove(newBoard, squareIndex, activeSquares) {
     hover: 'hover:cursor-pointer',
   }
 
+  // Sent to a won or full sub-board: free choice.
   return activeSquares.map((_, index) => {
-    if (!Array.isArray(newBoard[squareIndex])) {
+    if (!isPlayable(newBoard[squareIndex])) {
       return activeSquaresStyle
     }
     return index === squareIndex ? activeSquaresStyle : disabledSquaresStyle

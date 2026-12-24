@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import { translations } from './translations'
 
 const LanguageContext = createContext(null)
@@ -16,6 +16,10 @@ function detectLang() {
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(detectLang)
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
 
   const setLang = useCallback((next) => {
     setLangState(next)

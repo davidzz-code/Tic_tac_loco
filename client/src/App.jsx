@@ -23,8 +23,10 @@ import { playMark, setMuted, primeAudio } from './sound'
 import { vibrate, setHaptics } from './haptics'
 import { createStopwatch } from './stopwatch'
 import GameClock from './components/GameClock'
+import { useDelayedFlag } from './useDelayedFlag'
 import { RotateCcwIcon, ArrowLeftIcon } from 'lucide-react'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove } from './board'
+import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty } from './savedGame'
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3000'
 
@@ -46,52 +48,19 @@ function App() {
   const [statsTab, setStatsTab] = useState(null) // 'stats' | 'achievements' while the stats screen is open
   const closeStats = useCallback(() => setStatsTab(null), [])
   const [tutorialOpen, setTutorialOpen] = useState(false)
-  const [board, setBoard] = useState(() => {
-    try {
-      const boardFromStorage = window.localStorage.getItem('board')
-      return boardFromStorage ? JSON.parse(boardFromStorage) : createEmptyBoard()
-    } catch (error) {
-      console.error("Error parsing board from storage:", error)
-      return createEmptyBoard()
-    }
-  })
-  const [turn, setTurn] = useState(() => {
-    const turnFromStorage = window.localStorage.getItem('turn')
-    return turnFromStorage ? turnFromStorage : TURNS.X
-  })
+  // A local game in progress is restored from storage (validated; see savedGame.js).
+  const [savedGame] = useState(loadSavedGame)
+  const [board, setBoard] = useState(() => savedGame?.board ?? createEmptyBoard())
+  const [turn, setTurn] = useState(() => savedGame?.turn ?? TURNS.X)
   const [winner, setWinner] = useState(null)
   const [endGameOpacity, setEndGameOpacity] = useState('')
-  const [activeSquares, setActiveSquares] = useState(() => {
-    try {
-      const activeSquareFromStorage = window.localStorage.getItem('active-squares')
-      return activeSquareFromStorage ? JSON.parse(activeSquareFromStorage) : createActiveSquares()
-    } catch (error) {
-      console.error("Error parsing active squares from storage:", error)
-      return createActiveSquares()
-    }
-  })
+  const [activeSquares, setActiveSquares] = useState(() => savedGame?.activeSquares ?? createActiveSquares())
 
-  const [isGameModeSelected, setIsGameModeSelected] = useState(() => {
-    try {
-      const gameModeFromStorage = window.localStorage.getItem('is-game-mode-selected')
-      return gameModeFromStorage ? gameModeFromStorage : false
-    } catch (error) {
-      console.error("Error parsing game-mode from storage:", error)
-      return false
-    }
-  })
-  const [gameMode, setGameMode] = useState(() => {
-    try {
-      const gameModeFromStorage = window.localStorage.getItem('game-mode')
-      return gameModeFromStorage ? gameModeFromStorage : ''
-    } catch (error) {
-      console.error("Error parsing game-mode from storage:", error)
-      return ''
-    }
-  })
-  const [difficulty, setDifficulty] = useState(() => {
-    return window.localStorage.getItem('difficulty') || DIFFICULTY.MEDIUM
-  })
+  const [gameMode, setGameMode] = useState(readGameMode)
+  const [isGameModeSelected, setIsGameModeSelected] = useState(
+    () => window.localStorage.getItem('is-game-mode-selected') === 'true' && readGameMode() !== ''
+  )
+  const [difficulty, setDifficulty] = useState(readDifficulty)
   const [soundMuted, setSoundMuted] = useState(() => window.localStorage.getItem('sound-muted') === 'true')
   const [showPencil, setShowPencil] = useState(() => window.localStorage.getItem('show-pencil') === 'true')
   const [hapticsOn, setHapticsOn] = useState(() => window.localStorage.getItem('haptics') !== 'false')
@@ -104,20 +73,23 @@ function App() {
   // The next playable sub-board is only revealed once the mark is drawn; until then the board is locked.
   const [boardLocked, setBoardLocked] = useState(false)
   const revealTimersRef = useRef(new Set())
+  const endTimersRef = useRef(new Set()) // delayed end-of-game modal / confetti, cancelled on reset
   // Turn shown in the UI; switches together with the sub-board reveal, after the mark is drawn.
   const [displayTurn, setDisplayTurn] = useState(turn)
   const [score, setScore] = useState({ [TURNS.X]: 0, [TURNS.O]: 0, draws: 0 }) // this session, per mode
   // Game duration: runs from the first move to the end; resumes after a reload of a local game in progress.
-  const [clock] = useState(() => createStopwatch(Number(window.localStorage.getItem('game-elapsed')) || 0))
+  const [clock] = useState(() => createStopwatch(savedGame?.elapsedMs ?? 0))
   const [gameDurationMs, setGameDurationMs] = useState(null)
   const [newAchievements, setNewAchievements] = useState([]) // unlocked by the game that just ended
   const maxDeficitRef = useRef(0) // largest sub-board lead the rival had this game (for "comeback")
 
   const [aiMove, setAiMove] = useState(null)
   const [isAiThinking, setIsAiThinking] = useState(false)
+  const showAiThinking = useDelayedFlag(isAiThinking)
   const aiThinkingRef = useRef(false)
   const aiWorkerRef = useRef(null)
   const aiRequestIdRef = useRef(0)
+  const aiPendingRef = useRef(null) // the request the worker is computing: { id, board, forcedSub, difficulty, minThinkMs, start }
 
   // Online multiplayer
   const socketRef = useRef(null)
@@ -141,6 +113,8 @@ function App() {
     pencilBusyUntilRef.current = 0
     revealTimersRef.current.forEach(clearTimeout)
     revealTimersRef.current.clear()
+    endTimersRef.current.forEach(clearTimeout)
+    endTimersRef.current.clear()
     setBoardLocked(false)
     setDisplayTurn(TURNS.X)
     clock.reset()
@@ -149,12 +123,6 @@ function App() {
     maxDeficitRef.current = 0
   }, [clock])
 
-  // A local game restored from storage with moves on it keeps its clock running.
-  useEffect(() => {
-    if (clock.elapsed() > 0 && winner === null) clock.start()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   // Pause the game clock while the app is in the background.
   useEffect(() => {
     let pausedByVisibility = false
@@ -162,6 +130,8 @@ function App() {
       if (document.hidden && clock.isRunning()) {
         clock.pause()
         pausedByVisibility = true
+        // The app may be killed in the background: keep the clock of a saved local game exact.
+        if (window.localStorage.getItem('board')) window.localStorage.setItem('game-elapsed', String(Math.round(clock.elapsed())))
       } else if (!document.hidden && pausedByVisibility) {
         clock.start()
         pausedByVisibility = false
@@ -173,13 +143,43 @@ function App() {
 
   // The AI search runs in a Web Worker so it never blocks the UI thread.
   useEffect(() => {
+    let worker
     try {
-      aiWorkerRef.current = new Worker(new URL('./aiWorker.js', import.meta.url), { type: 'module' })
+      worker = new Worker(new URL('./aiWorker.js', import.meta.url), { type: 'module' })
     } catch (error) {
       console.error('Could not start AI worker, will compute on main thread:', error)
-      aiWorkerRef.current = null
+      return
     }
-    return () => aiWorkerRef.current?.terminate()
+    // One listener for the worker's whole life; replies to old requests are ignored by id.
+    worker.onmessage = (event) => {
+      const pending = aiPendingRef.current
+      if (!pending || event.data.id !== pending.id) return
+      aiPendingRef.current = null
+      scheduleAiMove(event.data.move, pending.minThinkMs, pending.start, pending.id)
+    }
+    // If the worker dies, finish the pending request (and later ones) on the main thread.
+    worker.onerror = (error) => {
+      console.error('AI worker failed, computing on main thread:', error)
+      worker.terminate()
+      aiWorkerRef.current = null
+      const pending = aiPendingRef.current
+      aiPendingRef.current = null
+      if (pending) scheduleAiMove(getAiMove(pending.board, pending.forcedSub, pending.difficulty), pending.minThinkMs, pending.start, pending.id)
+    }
+    aiWorkerRef.current = worker
+    return () => worker.terminate()
+  }, [])
+
+  // (After the worker exists.) A restored local game keeps its clock running, and if it was the AI's turn
+  // (the app was reloaded or killed while it was thinking) the AI moves now.
+  useEffect(() => {
+    if (!savedGame) return
+    clock.start()
+    if (gameMode === GAME_MODES.SINGLE && isGameModeSelected && savedGame.turn === TURNS.O) {
+      const open = savedGame.activeSquares?.flatMap((s, i) => (s.disableClick ? [] : [i])) ?? []
+      triggerAiMove(savedGame.board, open.length === 1 ? open[0] : -1)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Keep the sound module in sync with the mute setting.
@@ -211,6 +211,7 @@ function App() {
 
   function changeHaptics(next) {
     setHapticsOn(next)
+    setHaptics(next) // right away, so the confirmation buzz below isn't swallowed
     window.localStorage.setItem('haptics', String(next))
     if (next) vibrate(15)
   }
@@ -303,12 +304,7 @@ function App() {
     const worker = aiWorkerRef.current
 
     if (worker) {
-      const onMessage = (event) => {
-        worker.removeEventListener('message', onMessage)
-        if (event.data.id !== aiRequestIdRef.current) return
-        scheduleAiMove(event.data.move, minThinkMs, start, requestId)
-      }
-      worker.addEventListener('message', onMessage)
+      aiPendingRef.current = { id: requestId, board: currentBoard, forcedSub, difficulty, minThinkMs, start }
       worker.postMessage({ board: currentBoard, forcedSub, difficulty, id: requestId })
     } else {
       setTimeout(() => {
@@ -322,12 +318,10 @@ function App() {
     setAiMove(null)
     aiThinkingRef.current = false
     aiRequestIdRef.current++
+    aiPendingRef.current = null
     setIsAiThinking(false)
 
-    window.localStorage.removeItem('board')
-    window.localStorage.removeItem('turn')
-    window.localStorage.removeItem('active-squares')
-    window.localStorage.removeItem('game-elapsed')
+    clearSavedGame()
 
     if (gameMode === GAME_MODES.ONLINE) {
       socketRef.current?.emit('resetGame', { roomId })
@@ -364,6 +358,14 @@ function App() {
 
   const countSubBoards = (board, mark) => board.filter((sub) => sub === mark).length
 
+  function scheduleEnd(fn, ms) {
+    const timer = setTimeout(() => {
+      endTimersRef.current.delete(timer)
+      fn()
+    }, ms)
+    endTimersRef.current.add(timer)
+  }
+
   function saveGameStats(endResult, durationMs, finalBoard, combo) {
     const me = myMark()
     const mode = gameMode === GAME_MODES.SINGLE ? 'ai' : gameMode === GAME_MODES.ONLINE ? 'online' : 'local'
@@ -382,7 +384,7 @@ function App() {
   }
 
   function updateBoard(boardIndex, squareIndex, isRemote = false) {
-    if (board[boardIndex][squareIndex] || winner) return
+    if (!Array.isArray(board[boardIndex]) || board[boardIndex][squareIndex] !== null || winner !== null) return
     // Online turn lock: ignore local clicks when it isn't your turn.
     if (gameMode === GAME_MODES.ONLINE && !isRemote && turn !== playerSymbol) return
 
@@ -423,39 +425,41 @@ function App() {
       }
       setBoard(newBoard)
       setLastMove({ mark: turn, cellId: `${boardIndex}-big`, delayMs: pencilDelayMs, startDelayMs: pencilStartMs })
+    }
 
-      const mainResult = findMainWinner(newBoard)
-
-      if (mainResult) {
-        // Mark the game over now (blocks further moves) but delay the modal +
-        // blur so the winning-line animation is seen first.
-        setWinner(mainResult.mark)
-        setWinningLine(mainResult.combo)
-        setScore((s) => ({ ...s, [mainResult.mark]: s[mainResult.mark] + 1 }))
-        gameEnded = true
-        endResult = mainResult.mark
-        endCombo = mainResult.combo
-        const celebrate = gameMode !== GAME_MODES.ONLINE || mainResult.mark === playerSymbol
-        setTimeout(() => {
-          if (celebrate) {
-            confetti()
-            vibrate([40, 60, 40])
-          }
-          setEndGameOpacity('opacity-70 blur-sm')
-          setResultVisible(true)
-        }, 1500 + pencilDelayMs)
-      } else if (checkEndGame(newBoard)) {
-        setWinner(false)
-        setScore((s) => ({ ...s, draws: s.draws + 1 }))
-        gameEnded = true
-        endResult = false
-        setTimeout(() => {
-          setEndGameOpacity('opacity-70 blur-sm')
-          setResultVisible(true)
-        }, 700 + pencilDelayMs)
-      }
+    const mainResult = smallBoardWinner ? findMainWinner(newBoard) : null
+    if (mainResult) {
+      // Mark the game over now (blocks further moves) but delay the modal +
+      // blur so the winning-line animation is seen first.
+      setWinner(mainResult.mark)
+      setWinningLine(mainResult.combo)
+      setScore((s) => ({ ...s, [mainResult.mark]: s[mainResult.mark] + 1 }))
+      gameEnded = true
+      endResult = mainResult.mark
+      endCombo = mainResult.combo
+      const celebrate = gameMode !== GAME_MODES.ONLINE || mainResult.mark === playerSymbol
+      scheduleEnd(() => {
+        if (celebrate) {
+          confetti()
+          vibrate([40, 60, 40])
+        }
+        setEndGameOpacity('opacity-70 blur-sm')
+        setResultVisible(true)
+      }, 1500 + pencilDelayMs)
+    } else if (checkEndGame(newBoard)) {
+      // Draw: no winner and no sub-board left to play (won or full).
+      setWinner(false)
+      setScore((s) => ({ ...s, draws: s.draws + 1 }))
+      gameEnded = true
+      endResult = false
+      scheduleEnd(() => {
+        setEndGameOpacity('opacity-70 blur-sm')
+        setResultVisible(true)
+      }, 700 + pencilDelayMs)
     }
     if (gameEnded) {
+      // A finished game is not resumed after a reload.
+      clearSavedGame()
       clock.pause()
       setGameDurationMs(clock.elapsed())
       saveGameStats(endResult, clock.elapsed(), newBoard, endCombo)
@@ -477,7 +481,7 @@ function App() {
       setDisplayTurn(newTurn)
     }
 
-    if (gameMode !== GAME_MODES.ONLINE) {
+    if (gameMode !== GAME_MODES.ONLINE && !gameEnded) {
       window.localStorage.setItem('board', JSON.stringify(newBoard))
       window.localStorage.setItem('turn', newTurn)
       window.localStorage.setItem('active-squares', JSON.stringify(newActiveSquares))
@@ -678,7 +682,7 @@ function App() {
             <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
               <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} />
             </div>
-            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={isAiThinking} score={score} />
+            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} />
             {resultVisible && (
               <WinnerModal
                 winner={winner}
