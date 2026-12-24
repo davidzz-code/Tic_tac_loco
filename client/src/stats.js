@@ -61,7 +61,9 @@ function applyOutcome(record, outcome, durationMs) {
 export function recordGame({ mode, difficulty, outcome, durationMs = 0 }) {
   durationMs = Math.round(durationMs)
   const stats = loadStats()
-  if (mode === 'ai') applyOutcome(stats.ai[difficulty], outcome, durationMs)
+  if (mode === 'ai') {
+    if (stats.ai[difficulty]) applyOutcome(stats.ai[difficulty], outcome, durationMs)
+  }
   else if (mode === 'online') applyOutcome(stats.online, outcome, durationMs)
   else {
     stats.local.played++

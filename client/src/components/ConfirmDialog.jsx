@@ -1,3 +1,5 @@
+import { useEffect, useId } from 'react'
+
 export default function ConfirmDialog({
   open,
   title,
@@ -8,6 +10,16 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const titleId = useId()
+
+  // Escape cancels, like tapping outside.
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e) => e.key === 'Escape' && onCancel?.()
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, onCancel])
+
   if (!open) return null
 
   return (
@@ -16,10 +28,13 @@ export default function ConfirmDialog({
       onClick={onCancel}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className="bg-[#343434] border-2 border-white rounded-lg p-6 w-full max-w-sm"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-xl font-semibold text-white mb-2">{title}</h3>
+        <h3 id={titleId} className="text-xl font-semibold text-white mb-2">{title}</h3>
         {message && <p className="text-gray-300 text-sm mb-6">{message}</p>}
         <div className="flex justify-end gap-3">
           <button

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Square from "./Square";
 import { TURNS } from "../constants";
-import { checkWinnerSmallBoard } from "../board";
+import { checkWinnerSmallBoard, isPlayable } from "../board";
 import PencilLayer, { xGapMs } from "./Pencil";
 
 const MARK_COLORS = { [TURNS.X]: '#ef4444', [TURNS.O]: '#3b82f6' }; // red-500 / blue-500
@@ -11,14 +11,14 @@ const MARK_COLORS = { [TURNS.X]: '#ef4444', [TURNS.O]: '#3b82f6' }; // red-500 /
 function opponentTarget(board, activeSquares, { boardIndex, squareIndex }, mark) {
   const sub = board[boardIndex];
   if (!Array.isArray(sub) || sub[squareIndex] || activeSquares[boardIndex].disableClick) return null;
-  const target = board[squareIndex];
-  if (!Array.isArray(target)) return null;
+  let target = board[squareIndex];
   if (squareIndex === boardIndex) {
-    const after = [...sub];
-    after[squareIndex] = mark;
-    if (checkWinnerSmallBoard(after)) return null;
+    // Sent back to the board being played: judge it as it will be after this move.
+    target = [...sub];
+    target[squareIndex] = mark;
+    if (checkWinnerSmallBoard(target)) return null;
   }
-  return squareIndex;
+  return isPlayable(target) ? squareIndex : null;
 }
 
 // Center of a sub-board (index 0..8) as SVG coords in a 0..100 viewBox.

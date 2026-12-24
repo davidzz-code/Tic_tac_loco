@@ -19,14 +19,20 @@ export const totalPlayed = (stats) =>
 // the end and maxDeficit (largest sub-board lead the rival had). The texts
 // live in i18n under achievement.<id>.name / .desc.
 // `progress` (optional) returns [current, goal] for count-based ones.
+// `fromStats` (optional) tells from saved stats alone whether it was already earned
+// (unlocks it retroactively, e.g. for games played before achievements existed).
 export const ACHIEVEMENTS = [
   { id: 'tutorial', icon: BookOpenCheckIcon, check: () => false }, // unlocked by the guided game (unlockById)
-  { id: 'first_win', icon: TrophyIcon, check: ({ game }) => game.outcome === 'win' },
+  { id: 'first_win', icon: TrophyIcon, check: ({ game }) => game.outcome === 'win',
+    fromStats: (stats) => stats.online.wins > 0 || Object.values(stats.ai).some((r) => r.wins > 0) },
   { id: 'games_10', icon: Gamepad2Icon, progress: ({ stats }) => [totalPlayed(stats), 10] },
   { id: 'games_50', icon: InfinityIcon, progress: ({ stats }) => [totalPlayed(stats), 50] },
-  { id: 'beat_easy', icon: GraduationCapIcon, check: ({ game }) => won(game, 'ai') && game.difficulty === DIFFICULTY.EASY },
-  { id: 'beat_medium', icon: BrainIcon, check: ({ game }) => won(game, 'ai') && game.difficulty === DIFFICULTY.MEDIUM },
-  { id: 'beat_hard', icon: CrownIcon, check: ({ game }) => won(game, 'ai') && game.difficulty === DIFFICULTY.HARD },
+  { id: 'beat_easy', icon: GraduationCapIcon, check: ({ game }) => won(game, 'ai') && game.difficulty === DIFFICULTY.EASY,
+    fromStats: (stats) => stats.ai[DIFFICULTY.EASY].wins > 0 },
+  { id: 'beat_medium', icon: BrainIcon, check: ({ game }) => won(game, 'ai') && game.difficulty === DIFFICULTY.MEDIUM,
+    fromStats: (stats) => stats.ai[DIFFICULTY.MEDIUM].wins > 0 },
+  { id: 'beat_hard', icon: CrownIcon, check: ({ game }) => won(game, 'ai') && game.difficulty === DIFFICULTY.HARD,
+    fromStats: (stats) => stats.ai[DIFFICULTY.HARD].wins > 0 },
   { id: 'streak_3', icon: FlameIcon, progress: ({ stats }) => [Math.max(...Object.values(stats.ai).map((r) => r.bestStreak)), 3] },
   { id: 'streak_5_hard', icon: RocketIcon, progress: ({ stats }) => [stats.ai[DIFFICULTY.HARD].bestStreak, 5] },
   { id: 'flawless', icon: ShieldIcon, check: ({ game }) => game.outcome === 'win' && game.rivalSubBoards === 0 },
@@ -35,10 +41,11 @@ export const ACHIEVEMENTS = [
   { id: 'dominator', icon: SwordsIcon, check: ({ game }) => game.outcome === 'win' && game.mySubBoards >= 5 },
   { id: 'diagonal', icon: StarIcon, check: ({ game }) => game.outcome === 'win' && DIAGONALS.includes(game.combo?.join(',')) },
   { id: 'marathon', icon: HourglassIcon, check: ({ game }) => game.durationMs > 10 * 60_000 },
-  { id: 'draw', icon: HandshakeIcon, check: ({ game }) => game.outcome === 'draw' },
-  { id: 'local_first', icon: SofaIcon, check: ({ game }) => game.mode === 'local' },
-  { id: 'online_first', icon: GlobeIcon, check: ({ game }) => game.mode === 'online' },
-  { id: 'online_win', icon: MedalIcon, check: ({ game }) => won(game, 'online') },
+  { id: 'draw', icon: HandshakeIcon, check: ({ game }) => game.outcome === 'draw',
+    fromStats: (stats) => stats.local.draws + stats.online.draws + Object.values(stats.ai).reduce((n, r) => n + r.draws, 0) > 0 },
+  { id: 'local_first', icon: SofaIcon, check: ({ game }) => game.mode === 'local', fromStats: (stats) => stats.local.played > 0 },
+  { id: 'online_first', icon: GlobeIcon, check: ({ game }) => game.mode === 'online', fromStats: (stats) => stats.online.played > 0 },
+  { id: 'online_win', icon: MedalIcon, check: ({ game }) => won(game, 'online'), fromStats: (stats) => stats.online.wins > 0 },
 ]
 
 function won(game, mode) {
@@ -69,11 +76,7 @@ export function unlockAchievements(ctx) {
   if (!fresh.length) return []
   const now = new Date().toISOString()
   fresh.forEach((a) => { unlocked[a.id] = now })
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocked))
-  } catch (error) {
-    console.error('Error saving achievements to storage:', error)
-  }
+  save(unlocked)
   return fresh
 }
 
@@ -83,12 +86,28 @@ export function unlockById(id) {
   const achievement = ACHIEVEMENTS.find((a) => a.id === id)
   if (!achievement || unlocked[id]) return null
   unlocked[id] = new Date().toISOString()
+  save(unlocked)
+  return achievement
+}
+
+function save(unlocked) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocked))
   } catch (error) {
     console.error('Error saving achievements to storage:', error)
   }
-  return achievement
+}
+
+// Unlocks whatever saved stats alone already prove (count-based ones and `fromStats`).
+// Returns the newly unlocked achievements.
+export function syncAchievementsFromStats(stats) {
+  const unlocked = loadUnlocked()
+  const fresh = ACHIEVEMENTS.filter((a) => !unlocked[a.id] && (a.progress ? isMet(a, { stats }) : a.fromStats?.(stats)))
+  if (!fresh.length) return []
+  const now = new Date().toISOString()
+  fresh.forEach((a) => { unlocked[a.id] = now })
+  save(unlocked)
+  return fresh
 }
 
 export function resetAchievements() {
