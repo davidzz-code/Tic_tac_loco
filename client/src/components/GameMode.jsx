@@ -42,7 +42,8 @@ function MenuRow({ accent, icon: Icon, title, subtitle, onClick }) {
   )
 }
 
-export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowToPlayOpen, onOpenStats, onOpenAchievements, onStartTutorial, setDifficulty, guardStart = (action) => action() }) {
+// onStart(mode, difficulty?) starts a game; guardStart(action) may first offer the guided game.
+export default function GameMode({ onStart, guardStart = (action) => action(), onStartTutorial, onOpenHowToPlay, onOpenStats, onOpenAchievements }) {
   const { t } = useI18n()
   const [choosingDifficulty, setChoosingDifficulty] = useState(false)
   const [progress] = useState(() => {
@@ -55,25 +56,16 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
     }
   })
 
-  function startGame(mode) {
-    setIsGameModeSelected(true)
-    setGameMode(mode)
-    window.localStorage.setItem('is-game-mode-selected', true)
-    window.localStorage.setItem('game-mode', mode)
-  }
-
   function handleClickDoublePlayer() {
-    guardStart(() => startGame(GAME_MODES.DOUBLE))
+    guardStart(() => onStart(GAME_MODES.DOUBLE))
   }
 
   function handleClickOnline() {
-    guardStart(() => startGame(GAME_MODES.ONLINE))
+    guardStart(() => onStart(GAME_MODES.ONLINE))
   }
 
   function handleSelectDifficulty(level) {
-    setDifficulty(level)
-    window.localStorage.setItem('difficulty', level)
-    startGame(GAME_MODES.SINGLE)
+    onStart(GAME_MODES.SINGLE, level)
   }
 
   return (
@@ -86,7 +78,7 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
           <IconButton label={t('stats.title')} onClick={onOpenStats}>
             <BarChart3Icon className="h-6 w-6" />
           </IconButton>
-          <IconButton label={t('common.howToPlay')} onClick={() => setIsHowToPlayOpen(true)}>
+          <IconButton label={t('common.howToPlay')} onClick={onOpenHowToPlay}>
             <CircleHelpIcon className="h-6 w-6" />
           </IconButton>
           <div className="ml-1">

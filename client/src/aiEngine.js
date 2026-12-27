@@ -12,7 +12,7 @@ const POS_WEIGHT = [3, 2, 3, 2, 4, 2, 3, 2, 3]
 //  - maxDepth:   how many plies minimax looks ahead (capped by timeBudget)
 //  - timeBudget: soft time limit in ms for iterative deepening
 //  - randomness: probability of playing a random legal move (adds "mistakes")
-export const AI_LEVELS = {
+const AI_LEVELS = {
   easy: { maxDepth: 2, timeBudget: 120, randomness: 0.4 },
   medium: { maxDepth: 5, timeBudget: 350, randomness: 0.05 },
   hard: { maxDepth: 9, timeBudget: 900, randomness: 0 },
@@ -97,7 +97,7 @@ function undoMove(state, undo) {
 const nextForced = (state, p) => (isPlayable(state.owners, p) ? p : -1)
 
 // Score a line of three sub-boards from the AI's perspective.
-function lineScore(a, b, c, target) {
+function lineScore(a, b, c) {
   let ai = 0
   let human = 0
   for (const v of [a, b, c]) {
