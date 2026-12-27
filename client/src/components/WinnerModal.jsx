@@ -15,7 +15,7 @@ function resultKeys(winner, gameMode, playerSymbol) {
 
 const TITLE_COLOR = { win: 'text-white', lose: 'text-gray-300', draw: 'text-white' }
 
-export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, newAchievements = [], onRematch, onChangeMode, onShowStats, onShowAchievements }) {
+export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, newAchievements = [], onRematch, onChangeMode, onShowStats, onShowAchievements, rematch = null, opponentGone = false }) {
   const { t } = useI18n()
   if (winner === null) return null
 
@@ -85,6 +85,12 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
           </div>
         </div>
 
+        {/* Online: what the other player is doing about a rematch. */}
+        {(opponentGone || rematch === 'opponent') && (
+          <p className={`mt-4 text-sm ${opponentGone ? 'text-red-300' : 'text-yellow-400'}`}>
+            {t(opponentGone ? 'result.opponentGone' : 'result.opponentWantsRematch')}
+          </p>
+        )}
         <footer className="w-full mt-4 sm:mt-6 flex justify-center gap-3">
           <button
             className="px-3 sm:px-4 py-2 whitespace-nowrap border-2 border-gray-500 text-gray-300 rounded-md hover:bg-gray-700 transition duration-200"
@@ -92,13 +98,16 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
           >
             {t('result.changeMode')}
           </button>
-          <button
-            autoFocus
-            className="px-3 sm:px-4 py-2 whitespace-nowrap border-2 border-white text-white rounded-md hover:bg-gray-700 transition duration-200"
-            onClick={onRematch}
-          >
-            {t('result.rematch')}
-          </button>
+          {!opponentGone && (
+            <button
+              autoFocus
+              disabled={rematch === 'me'}
+              className="px-3 sm:px-4 py-2 whitespace-nowrap border-2 border-white text-white rounded-md hover:bg-gray-700 transition duration-200 disabled:opacity-50 disabled:hover:bg-transparent"
+              onClick={onRematch}
+            >
+              {t(rematch === 'me' ? 'result.waitingRematch' : rematch === 'opponent' ? 'result.acceptRematch' : 'result.rematch')}
+            </button>
+          )}
         </footer>
         <button
           className="mt-4 flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-transparent border-0 text-sm text-gray-400 hover:text-white transition-colors duration-200"
