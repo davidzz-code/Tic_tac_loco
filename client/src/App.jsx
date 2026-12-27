@@ -628,7 +628,7 @@ function App() {
       {tutorialOpen ? (
         <Tutorial onExit={() => setTutorialOpen(false)} onPlayAi={playAiAfterTutorial} />
       ) : !isGameModeSelected ? (
-        <GameMode guardStart={guardStart} setIsGameModeSelected={setIsGameModeSelected} setGameMode={setGameMode} setIsHowToPlayOpen={setIsHowToPlayOpen} onOpenStats={() => setStatsTab('stats')} onOpenAchievements={() => setStatsTab('achievements')} setDifficulty={setDifficulty}/>
+        <GameMode guardStart={guardStart} onStartTutorial={startTutorial} setIsGameModeSelected={setIsGameModeSelected} setGameMode={setGameMode} setIsHowToPlayOpen={setIsHowToPlayOpen} onOpenStats={() => setStatsTab('stats')} onOpenAchievements={() => setStatsTab('achievements')} setDifficulty={setDifficulty}/>
       ) : inOnlineLobby ? (
         <RoomManager
           onlineStatus={onlineStatus}

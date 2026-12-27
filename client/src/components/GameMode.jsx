@@ -1,40 +1,59 @@
 import { useState } from "react"
 import { GAME_MODES, DIFFICULTY } from "../constants"
-import { XIcon, CircleIcon, UsersIcon, CpuIcon, GlobeIcon, BarChart3Icon, TrophyIcon, CircleHelpIcon, ChevronRightIcon, ArrowLeftIcon } from "lucide-react"
+import { UsersIcon, CpuIcon, GlobeIcon, BarChart3Icon, TrophyIcon, CircleHelpIcon, ChevronRightIcon, ArrowLeftIcon, FlameIcon, Gamepad2Icon, GraduationCapIcon, SproutIcon, SwordsIcon } from "lucide-react"
 import Button from "./Button"
 import IconButton from "./IconButton"
 import { useI18n } from "../i18n/i18n"
 import LanguageToggle from "./LanguageToggle"
+import { loadStats } from "../stats"
+import { ACHIEVEMENTS, loadUnlocked, totalPlayed } from "../achievements"
 
 const DIFFICULTY_ORDER = [DIFFICULTY.EASY, DIFFICULTY.MEDIUM, DIFFICULTY.HARD]
 
-const DIFFICULTY_DOT = {
-  [DIFFICULTY.EASY]: 'bg-green-400',
-  [DIFFICULTY.MEDIUM]: 'bg-yellow-500',
-  [DIFFICULTY.HARD]: 'bg-red-500',
+const DIFFICULTY_ACCENT = { [DIFFICULTY.EASY]: 'green', [DIFFICULTY.MEDIUM]: 'gold', [DIFFICULTY.HARD]: 'red' }
+const DIFFICULTY_ICON = { [DIFFICULTY.EASY]: SproutIcon, [DIFFICULTY.MEDIUM]: SwordsIcon, [DIFFICULTY.HARD]: FlameIcon }
+
+// Each mode has its colour: a tinted card and a solid icon tile.
+const MODE_ACCENT = {
+  red: { tile: 'bg-red-500 text-white', tint: 'from-red-500/25 via-red-500/[0.06] border-red-500/35' },
+  blue: { tile: 'bg-blue-500 text-white', tint: 'from-blue-500/25 via-blue-500/[0.06] border-blue-500/35' },
+  gold: { tile: 'bg-yellow-500 text-[#1a1a1a]', tint: 'from-yellow-500/25 via-yellow-500/[0.06] border-yellow-500/35' },
+  green: { tile: 'bg-green-500 text-white', tint: 'from-green-500/25 via-green-500/[0.06] border-green-500/35' },
 }
 
 // A full-width row card: icon tile, title + subtitle, chevron.
-function MenuRow({ icon, title, subtitle, onClick }) {
+function MenuRow({ accent, icon: Icon, title, subtitle, onClick }) {
+  const colors = MODE_ACCENT[accent]
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full flex items-center gap-4 min-h-[76px] px-4 py-3 rounded-2xl bg-surface border border-white/10 text-left transition-colors active:scale-[0.99] motion-reduce:transform-none [@media(hover:hover)]:hover:bg-surface-2"
+      className={`w-full flex items-center gap-4 min-h-[76px] px-4 py-3 rounded-2xl text-left bg-gradient-to-r ${colors.tint} to-transparent bg-surface border transition-colors active:scale-[0.99] motion-reduce:transform-none [@media(hover:hover)]:hover:bg-surface-2`}
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/5">{icon}</span>
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${colors.tile}`}>
+        <Icon className="h-6 w-6" />
+      </span>
       <span className="flex-1 min-w-0">
         <span className="block text-base font-semibold text-white">{title}</span>
-        {subtitle && <span className="block text-[13px] text-gray-400 leading-snug">{subtitle}</span>}
+        {subtitle && <span className="block text-[13px] leading-snug text-gray-300">{subtitle}</span>}
       </span>
       <ChevronRightIcon className="h-5 w-5 shrink-0 text-gray-400" />
     </button>
   )
 }
 
-export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowToPlayOpen, onOpenStats, onOpenAchievements, setDifficulty, guardStart = (action) => action() }) {
+export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowToPlayOpen, onOpenStats, onOpenAchievements, onStartTutorial, setDifficulty, guardStart = (action) => action() }) {
   const { t } = useI18n()
   const [choosingDifficulty, setChoosingDifficulty] = useState(false)
+  const [progress] = useState(() => {
+    const stats = loadStats()
+    const unlocked = loadUnlocked()
+    return {
+      played: totalPlayed(stats),
+      streak: Math.max(stats.online.streak, ...Object.values(stats.ai).map((r) => r.streak)),
+      achievements: ACHIEVEMENTS.filter((a) => unlocked[a.id]).length,
+    }
+  })
 
   function startGame(mode) {
     setIsGameModeSelected(true)
@@ -74,73 +93,70 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
             <LanguageToggle />
           </div>
       </header>
-      <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-app text-white px-4 pb-6 pt-16 relative">
+      <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-app text-white px-4 pb-6 pt-16 relative overflow-hidden" style={{
+          // A warm glow at the top and faint ruled lines, like a notebook page.
+          backgroundImage:
+            'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(234,179,8,0.12), transparent 70%), repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 30px)',
+        }}
+      >
+        <div className="relative flex flex-col items-center w-full max-w-sm">
+          <h1 className="text-5xl md:text-6xl font-extrabold leading-none text-center tracking-tight">
+            <span className="text-blue-500 [text-shadow:0_0_28px_rgba(59,130,246,0.4)]">Tic</span>{' '}
+            <span className="text-red-500 [text-shadow:0_0_28px_rgba(239,68,68,0.4)]">Tac</span>{' '}
+            <span className="text-white">Loco</span>
+          </h1>
+          <p className="mt-3 mb-8 text-center text-base text-gray-300">{t('menu.subtitle')}</p>
 
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 transform -translate-x-1/2 -translate-y-1/2 opacity-10">
-            <XIcon size={200} className="text-[#EF4444]" />
-          </div>
-          <div className="absolute bottom-1/4 right-1/2 md:right-1/4 transform translate-x-1/2 translate-y-1/2 opacity-10">
-            <CircleIcon size={200} className="text-[#3C82F6]" />
-          </div>
+          {choosingDifficulty ? (
+            <div className="flex flex-col items-center gap-3 w-full">
+              <p className="text-lg font-semibold mb-1">{t('menu.chooseDifficulty')}</p>
+              {DIFFICULTY_ORDER.map((level) => (
+                <MenuRow
+                  key={level}
+                  accent={DIFFICULTY_ACCENT[level]}
+                  icon={DIFFICULTY_ICON[level]}
+                  onClick={() => handleSelectDifficulty(level)}
+                  title={t(`difficulty.${level}`)}
+                  subtitle={t(`difficulty.${level}Hint`)}
+                />
+              ))}
+              <Button variant="ghost" className="mt-2" onClick={() => setChoosingDifficulty(false)}>
+                <ArrowLeftIcon className="h-5 w-5" />
+                {t('common.backPlain')}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 w-full">
+              <MenuRow accent="red" icon={CpuIcon} onClick={() => guardStart(() => setChoosingDifficulty(true))} title={t('menu.singlePlayer')} subtitle={t('menu.singlePlayerSub')} />
+              <MenuRow accent="blue" icon={UsersIcon} onClick={handleClickDoublePlayer} title={t('menu.twoPlayers')} subtitle={t('menu.twoPlayersSub')} />
+              <MenuRow accent="gold" icon={GlobeIcon} onClick={handleClickOnline} title={t('menu.online')} subtitle={t('menu.onlineSub')} />
+
+              {/* Progress strip (or, before the first game, the way into the guided game). */}
+              {progress.played > 0 ? (
+                <button
+                  type="button"
+                  onClick={onOpenAchievements}
+                  className="mt-1 w-full min-h-11 flex items-center justify-center gap-5 rounded-xl px-4 py-2 text-[15px] text-gray-200 bg-white/[0.05] border border-white/10 [@media(hover:hover)]:hover:bg-white/10 transition-colors tabular-nums"
+                >
+                  <span className="flex items-center gap-1.5"><TrophyIcon className="h-4 w-4 text-yellow-500" />{progress.achievements}/{ACHIEVEMENTS.length}</span>
+                  <span className="flex items-center gap-1.5"><FlameIcon className="h-4 w-4 text-orange-400" />{progress.streak}</span>
+                  <span className="flex items-center gap-1.5"><Gamepad2Icon className="h-4 w-4 text-gray-400" />{progress.played}</span>
+                </button>
+              ) : (
+                onStartTutorial && (
+                  <button
+                    type="button"
+                    onClick={onStartTutorial}
+                    className="mt-1 w-full min-h-11 flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-[15px] font-medium text-gray-900 bg-amber-50 border border-amber-300 [@media(hover:hover)]:hover:bg-white transition-colors"
+                  >
+                    <GraduationCapIcon className="h-5 w-5 text-amber-600" />
+                    {t('menu.firstTime')}
+                  </button>
+                )
+              )}
+            </div>
+          )}
         </div>
-
-        <h1 className="text-5xl md:text-6xl font-bold mb-3 text-center z-10">
-          {["T", "i", "c", " ", "T", "a", "c", " ", "L", "o", "c", "o"].map((char, index) => (
-            <span
-              key={index}
-              className={`inline-block ${
-                index % 2 === 0 ? "[@media(hover:hover)]:hover:text-[#EF4444]" : "[@media(hover:hover)]:hover:text-[#3C82F6]"
-              }`}
-            >
-              {char === " " ? " " : char}
-            </span>
-          ))}
-        </h1>
-
-        <p className="text-gray-400 text-base md:text-lg mb-8 text-center z-10">
-          {t('menu.subtitle')}
-        </p>
-
-        {choosingDifficulty ? (
-          <div className="flex flex-col items-center gap-3 w-full max-w-sm z-10">
-            <p className="text-lg font-semibold mb-1">{t('menu.chooseDifficulty')}</p>
-            {DIFFICULTY_ORDER.map((level) => (
-              <MenuRow
-                key={level}
-                onClick={() => handleSelectDifficulty(level)}
-                icon={<span className={`h-3 w-3 rounded-full ${DIFFICULTY_DOT[level]}`} />}
-                title={t(`difficulty.${level}`)}
-                subtitle={t(`difficulty.${level}Hint`)}
-              />
-            ))}
-            <Button variant="ghost" className="mt-2" onClick={() => setChoosingDifficulty(false)}>
-              <ArrowLeftIcon className="h-5 w-5" />
-              {t('common.backPlain')}
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3 w-full max-w-sm z-10">
-            <MenuRow
-              onClick={() => guardStart(() => setChoosingDifficulty(true))}
-              icon={<CpuIcon className="h-6 w-6 text-red-400" />}
-              title={t('menu.singlePlayer')}
-              subtitle={t('menu.singlePlayerSub')}
-            />
-            <MenuRow
-              onClick={handleClickDoublePlayer}
-              icon={<UsersIcon className="h-6 w-6 text-blue-400" />}
-              title={t('menu.twoPlayers')}
-              subtitle={t('menu.twoPlayersSub')}
-            />
-            <MenuRow
-              onClick={handleClickOnline}
-              icon={<GlobeIcon className="h-6 w-6 text-yellow-500" />}
-              title={t('menu.online')}
-              subtitle={t('menu.onlineSub')}
-            />
-          </div>
-        )}
       </div>
     </>
   )

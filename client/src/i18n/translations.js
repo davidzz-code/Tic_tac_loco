@@ -108,6 +108,8 @@ export const translations = {
     'menu.twoPlayersSub': 'Mismo dispositivo',
     'menu.online': 'Online',
     'menu.chooseDifficulty': 'Elige la dificultad',
+    "menu.play": "Jugar",
+    "menu.firstTime": "¿Primera vez? Aprende en 1 minuto",
 
     'difficulty.easy': 'Fácil',
     'difficulty.medium': 'Medio',
@@ -294,6 +296,8 @@ export const translations = {
     'menu.twoPlayersSub': 'Same device',
     'menu.online': 'Online',
     'menu.chooseDifficulty': 'Choose difficulty',
+    "menu.play": "Play",
+    "menu.firstTime": "First time? Learn in 1 minute",
 
     'difficulty.easy': 'Easy',
     'difficulty.medium': 'Medium',
