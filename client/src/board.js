@@ -1,4 +1,4 @@
-import { TURNS, WINNER_COMBOS } from "./constants";
+import { WINNER_COMBOS } from "./constants";
 
 export function checkWinnerSmallBoard(boardToCheck) {
   for (const combo of WINNER_COMBOS) {
@@ -15,28 +15,8 @@ export function checkWinnerSmallBoard(boardToCheck) {
   return null
 }
 
-export function checkWinnerMainBoard(boardToCheck) {
-  for (const combo of WINNER_COMBOS) {
-    const [a, b, c] = combo
-
-    const valueA = boardToCheck[a]
-    const valueB = boardToCheck[b]
-    const valueC = boardToCheck[c]
-    if (
-      valueA &&
-      !Array.isArray(valueA) &&
-      valueA === valueB &&
-      valueA === valueC
-    )
-    {
-      return valueA
-    }
-  }
-  return null
-}
-
-// Like checkWinnerMainBoard but also returns which three sub-boards won,
-// so we can draw the winning line. Returns { mark, combo } or null.
+// Winner of the main board and which three sub-boards won (to draw the
+// winning line). Returns { mark, combo } or null.
 export function findMainWinner(boardToCheck) {
   for (const combo of WINNER_COMBOS) {
     const [a, b, c] = combo

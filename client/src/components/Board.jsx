@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import Square from "./Square";
 import { TURNS } from "../constants";
 import { checkWinnerSmallBoard, isPlayable } from "../board";
-import PencilLayer, { xGapMs } from "./Pencil";
+import PencilLayer from "./Pencil";
+import { xGapMs } from "../markTiming";
 
 const MARK_COLORS = { [TURNS.X]: '#ef4444', [TURNS.O]: '#3b82f6' }; // red-500 / blue-500
 

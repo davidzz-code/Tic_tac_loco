@@ -29,9 +29,3 @@ export const DIFFICULTY = {
   MEDIUM: 'medium',
   HARD: 'hard',
 }
-
-export const DIFFICULTY_LABELS = {
-  easy: 'Fácil',
-  medium: 'Medio',
-  hard: 'Difícil',
-}

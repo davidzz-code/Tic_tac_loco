@@ -1,29 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import { TURNS, PENCIL_TRAVEL_MS } from '../constants'
+import { X_STROKE_MS, X_SECOND_STROKE_DELAY_MS, O_STROKE_MS } from '../markTiming'
 
 const COLORS = {
   [TURNS.X]: { body: '#ef4444', dark: '#b91c1c' }, // red-500 / red-700
   [TURNS.O]: { body: '#3b82f6', dark: '#1d4ed8' }, // blue-500 / blue-700
 }
 
-// Stroke timings, kept in sync with .mark-draw / .mark-x-2 / .mark-o in index.css.
-const X_STROKE_MS = 200
-const X_SECOND_STROKE_DELAY_MS = 240 // leaves room for the pencil's hop between strokes
-const X_SECOND_STROKE_DELAY_NO_PENCIL_MS = 160
-const O_STROKE_MS = 420
 const LIFT_MS = 200
-
-// Delay of the X's second stroke; shorter when there is no pencil to hop.
-export function xGapMs(withPencil) {
-  return withPencil ? X_SECOND_STROKE_DELAY_MS : X_SECOND_STROKE_DELAY_NO_PENCIL_MS
-}
-
-// Time from the start of a pencil's travel (or the tap, without pencil)
-// until the mark is fully drawn.
-export function pencilDrawMs(mark, withPencil) {
-  const travelMs = withPencil ? PENCIL_TRAVEL_MS : 0
-  return travelMs + (mark === TURNS.X ? xGapMs(withPencil) + X_STROKE_MS : O_STROKE_MS)
-}
 
 // Pencil size relative to the board width.
 const SIZE_RATIO = 0.16

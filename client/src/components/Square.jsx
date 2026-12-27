@@ -3,8 +3,7 @@ import { GAME_MODES, TURNS } from '../constants'
 import Mark from './Mark'
 
 // Memoized so hovering (which re-renders Board) doesn't redraw all 81 cells.
-export default memo(function Square({ children, boardIndex, squareIndex, updateBoard, isSelected, disableClick = true, style, opacity = 'opacity-100', gameMode, turn, animateMark = false, previewMark = null, cellId, drawDelayMs = 0, onHover, confirmTap = false, isPending = false, onPick, highlighted = false, hovered = false }) {
-  const selectedStyle = isSelected ? '' : `${opacity}`
+export default memo(function Square({ children, boardIndex, squareIndex, updateBoard, disableClick = true, style, gameMode, turn, animateMark = false, previewMark = null, cellId, drawDelayMs = 0, onHover, confirmTap = false, isPending = false, onPick, highlighted = false, hovered = false }) {
   const showGhost = !children && previewMark && !disableClick
   const pointerTypeRef = useRef('mouse')
 
@@ -21,7 +20,7 @@ export default memo(function Square({ children, boardIndex, squareIndex, updateB
   }
   return (
     <div
-      className={`group h-full font-bold aspect-square flex justify-center items-center rounded-none transition-opacity duration-200 ${highlighted ? 'relative' : ''} ${style} ${selectedStyle}`}
+      className={`group h-full font-bold aspect-square flex justify-center items-center rounded-none transition-opacity duration-200 ${highlighted ? 'relative' : ''} ${style}`}
       onClick={handleClick}
       onPointerDown={(e) => { pointerTypeRef.current = e.pointerType }}
       // Only a real mouse movement shows the hint: a board appearing under a still cursor

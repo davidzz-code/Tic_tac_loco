@@ -7,7 +7,7 @@ import IconButton from './IconButton'
 
 const SWIPE_MIN_PX = 50
 
-export default function HowToPlay({ setIsHowToPlayOpen, onStartTutorial }) {
+export default function HowToPlay({ onClose, onStartTutorial }) {
   const { t, lang } = useI18n()
   const [currentSlide, setCurrentSlide] = useState(0)
   const touchStart = useRef(null)
@@ -18,9 +18,7 @@ export default function HowToPlay({ setIsHowToPlayOpen, onStartTutorial }) {
 
   const goTo = (index) => setCurrentSlide(Math.min(Math.max(index, 0), slides.length - 1))
 
-  function closeHowToPlay() {
-    setIsHowToPlayOpen(false)
-  }
+  const closeHowToPlay = onClose
 
   useEffect(() => {
     const onKeyDown = (e) => {

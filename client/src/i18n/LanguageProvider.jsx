@@ -1,7 +1,6 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { translations } from './translations'
-
-const LanguageContext = createContext(null)
+import { LanguageContext } from './i18n'
 
 function detectLang() {
   try {
@@ -40,10 +39,4 @@ export function LanguageProvider({ children }) {
       {children}
     </LanguageContext.Provider>
   )
-}
-
-export function useI18n() {
-  const ctx = useContext(LanguageContext)
-  if (!ctx) throw new Error('useI18n must be used within a LanguageProvider')
-  return ctx
 }

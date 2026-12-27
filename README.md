@@ -2,7 +2,7 @@
 
 Tic Tac Loco es una versión moderna del clásico juego de "*Tic Tac Toe*" o "*Tres en raya*" en español. Se trata de una versión mucho más complicada y estratégica, que ofrece una experiencia de juego más desafiante.
 
-Este proyecto está construido usando React, Vite y Tailwind CSS. Cuenta con modos de un jugador y multijugador, con un oponente de IA impulsado por ChatGPT a través de la API de OpenAI.
+Este proyecto está construido con React, Vite y Tailwind CSS, y se puede instalar como app (PWA). Tiene modo contra la IA (un motor minimax propio que se ejecuta en el navegador, con tres dificultades), dos jugadores en el mismo dispositivo y partidas online por código de sala (servidor Socket.io en Fly.io).
 
 ![Vista previa del juego](/client/public/assets/game_mockup.webp)
 
@@ -18,11 +18,13 @@ Este proyecto está construido usando React, Vite y Tailwind CSS. Cuenta con mod
 
 ## Características
 
-- Modo de un jugador contra IA
-- Modo multijugador local
-- Tablero de juego interactivo con efectos visuales
-- Guía de cómo jugar
-- Diseño responsive
+- Contra la IA (fácil, medio y difícil), sin conexión y sin servidor
+- Dos jugadores en el mismo dispositivo
+- Online con un amigo mediante código de sala, con revancha por acuerdo
+- Partida guiada para aprender las reglas, y guía de "Cómo jugar"
+- Estadísticas y logros guardados en el dispositivo
+- Sonidos, vibración y animaciones de trazo; español e inglés
+- Pensado para móvil e instalable como app; funciona sin conexión
 
 ## Instalación
 
@@ -42,10 +44,25 @@ Este proyecto está construido usando React, Vite y Tailwind CSS. Cuenta con mod
     npm run dev
     ```
 
+4. Para jugar online en local, arranca también el servidor en otra terminal:
+    ```sh
+    cd ../server
+    npm install
+    npm start
+    ```
+    El cliente se conecta a `http://localhost:3000` (o a `VITE_SERVER_URL` si está definida).
+
+## Scripts del cliente
+
+- `npm run dev`: servidor de desarrollo
+- `npm run build` / `npm run preview`: build de producción y previsualización
+- `npm test`: tests de la lógica (Vitest)
+- `npm run lint`: ESLint
+
 ## Uso
 
 1. Abre tu navegador y navega a `http://localhost:5173`.
-2. Selecciona el modo de juego (Un Jugador o Multijugador).
+2. Elige un modo: 1 jugador (contra la IA), 2 jugadores u Online.
 3. Sigue las instrucciones en pantalla para jugar.
 
 ## Reglas del Juego
