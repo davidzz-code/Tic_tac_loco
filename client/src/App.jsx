@@ -31,7 +31,7 @@ import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty } from './s
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3000'
 
 // Map server room-error codes to i18n keys (falls back to the raw message).
-const ROOM_ERR_KEY = { exists: 'online.err.exists', not_found: 'online.err.notFound', full: 'online.err.full' }
+const ROOM_ERR_KEY = { exists: 'online.err.exists', not_found: 'online.err.notFound', full: 'online.err.full', invalid: 'online.err.notFound' }
 
 const createEmptyBoard = () => Array.from({ length: 9 }, () => Array(9).fill(null))
 
@@ -96,6 +96,10 @@ function App() {
   const [playerSymbol, setPlayerSymbol] = useState(null)
   const [roomId, setRoomId] = useState('')
   const [onlineStatus, setOnlineStatus] = useState('connecting') // connecting | menu | waiting | playing | ended
+  const onlineStatusRef = useRef(onlineStatus)
+  onlineStatusRef.current = onlineStatus
+  const [onlineEndReason, setOnlineEndReason] = useState(null) // why the match ended: 'left' (opponent) | 'lost' (connection)
+  const [rematch, setRematch] = useState(null) // online rematch request: null | 'me' | 'opponent'
   const [onlineMessage, setOnlineMessage] = useState('')
   const [remoteMove, setRemoteMove] = useState(null)
 
@@ -121,6 +125,7 @@ function App() {
     setGameDurationMs(null)
     setNewAchievements([])
     maxDeficitRef.current = 0
+    setRematch(null)
   }, [clock])
 
   // Pause the game clock while the app is in the background.
@@ -235,8 +240,20 @@ function App() {
     const socket = io(SERVER_URL, { transports: ['websocket', 'polling'] })
     socketRef.current = socket
 
-    socket.on('connect', () => setOnlineStatus('menu'))
+    // Reconnecting must not silently throw a player out of a finished match back to the lobby.
+    socket.on('connect', () => setOnlineStatus((status) => (status === 'connecting' ? 'menu' : status)))
     socket.on('connect_error', () => setOnlineMessage('online.connectError'))
+    // The server closes the room when a player drops, so a lost connection ends the match.
+    socket.on('disconnect', () => {
+      if (onlineStatusRef.current === 'playing') {
+        clock.pause()
+        setOnlineEndReason('lost')
+        setOnlineStatus('ended')
+      } else if (onlineStatusRef.current === 'waiting') {
+        setOnlineMessage('online.connectionLost')
+        setOnlineStatus('menu')
+      }
+    })
     socket.on('roomCreated', ({ roomId, symbol }) => {
       setRoomId(roomId)
       setPlayerSymbol(symbol)
@@ -248,18 +265,24 @@ function App() {
     })
     socket.on('startGame', () => {
       resetLocal()
+      setOnlineEndReason(null)
       setOnlineStatus('playing')
     })
     socket.on('opponentMove', ({ boardIndex, squareIndex }) => setRemoteMove([boardIndex, squareIndex]))
-    socket.on('opponentReset', () => resetLocal())
-    socket.on('opponentLeft', () => setOnlineStatus('ended'))
+    socket.on('opponentWantsRematch', () => setRematch((r) => r ?? 'opponent'))
+    socket.on('rematchStart', () => resetLocal())
+    socket.on('opponentLeft', () => {
+      clock.pause()
+      setOnlineEndReason('left')
+      setOnlineStatus('ended')
+    })
     socket.on('roomError', ({ code, message }) => setOnlineMessage(ROOM_ERR_KEY[code] || message || ''))
 
     return () => {
       socket.disconnect()
       socketRef.current = null
     }
-  }, [gameMode, resetLocal])
+  }, [gameMode, resetLocal, clock])
 
   // The AI move is computed off the fresh board and applied here, after the
   // turn has advanced to O, so updateBoard places the AI's mark correctly.
@@ -322,10 +345,16 @@ function App() {
     setIsAiThinking(false)
 
     clearSavedGame()
+  }
 
-    if (gameMode === GAME_MODES.ONLINE) {
-      socketRef.current?.emit('resetGame', { roomId })
+  // Online, a rematch needs both players: ask, and the server starts it once the other agrees.
+  function handleRematch() {
+    if (gameMode !== GAME_MODES.ONLINE) {
+      resetGame()
+      return
     }
+    socketRef.current?.emit('rematchRequest')
+    setRematch((r) => (r === 'opponent' ? r : 'me'))
   }
 
   function resetGameMode() {
@@ -336,6 +365,7 @@ function App() {
     setRoomId('')
     setOnlineMessage('')
     setOnlineStatus('connecting')
+    setOnlineEndReason(null)
     setScore({ [TURNS.X]: 0, [TURNS.O]: 0, draws: 0 })
     window.localStorage.removeItem('game-mode')
     window.localStorage.removeItem('is-game-mode-selected')
@@ -385,8 +415,8 @@ function App() {
 
   function updateBoard(boardIndex, squareIndex, isRemote = false) {
     if (!Array.isArray(board[boardIndex]) || board[boardIndex][squareIndex] !== null || winner !== null) return
-    // Online turn lock: ignore local clicks when it isn't your turn.
-    if (gameMode === GAME_MODES.ONLINE && !isRemote && turn !== playerSymbol) return
+    // Online: no moves once the match is over (opponent left / connection lost), and only on your turn.
+    if (gameMode === GAME_MODES.ONLINE && (onlineStatus !== 'playing' || (!isRemote && turn !== playerSymbol))) return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // A move made while the other pencil is still drawing waits for it to finish.
@@ -506,7 +536,7 @@ function App() {
     winner !== null ? null
     : gameMode === GAME_MODES.DOUBLE ? turn
     : gameMode === GAME_MODES.SINGLE ? (turn === TURNS.X ? TURNS.X : null)
-    : gameMode === GAME_MODES.ONLINE ? (turn === playerSymbol ? turn : null)
+    : gameMode === GAME_MODES.ONLINE ? (turn === playerSymbol && onlineStatus === 'playing' ? turn : null)
     : null
 
   // Only warn about reset/exit when there's an in-progress board to lose.
@@ -669,7 +699,7 @@ function App() {
             <div className={`flex flex-col items-center gap-1 pt-1 ${endGameOpacity}`}>
               {gameMode === GAME_MODES.ONLINE && onlineStatus === 'ended' && (
                 <div className="px-4 py-2 bg-red-500/20 border border-red-500 text-red-300 rounded-md text-sm">
-                  {t('online.opponentLeft')}
+                  {t(onlineEndReason === 'lost' ? 'online.connectionLost' : 'online.opponentLeft')}
                 </div>
               )}
               {gameMode === GAME_MODES.ONLINE && onlineStatus === 'playing' && !winner && (
@@ -690,8 +720,10 @@ function App() {
                 playerSymbol={playerSymbol}
                 score={score}
                 durationMs={gameDurationMs}
-                onRematch={resetGame}
+                onRematch={handleRematch}
                 onChangeMode={resetGameMode}
+                rematch={rematch}
+                opponentGone={gameMode === GAME_MODES.ONLINE && onlineStatus === 'ended'}
                 newAchievements={newAchievements}
                 onShowStats={() => setStatsTab('stats')}
                 onShowAchievements={() => setStatsTab('achievements')}

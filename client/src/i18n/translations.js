@@ -159,6 +159,11 @@ export const translations = {
     'online.err.exists': 'Esa sala ya existe, prueba otra.',
     'online.err.notFound': 'La sala no existe.',
     'online.err.full': 'La sala está llena.',
+    "online.connectionLost": "Se ha perdido la conexión con el servidor.",
+    "result.waitingRematch": "Esperando al rival…",
+    "result.acceptRematch": "Aceptar revancha",
+    "result.opponentWantsRematch": "¡Tu rival quiere la revancha!",
+    "result.opponentGone": "Tu rival se ha ido.",
   },
   en: {
     'common.howToPlay': 'How to play',
@@ -320,6 +325,11 @@ export const translations = {
     'online.err.exists': 'That room already exists, try another one.',
     'online.err.notFound': 'That room does not exist.',
     'online.err.full': 'That room is full.',
+    "online.connectionLost": "The connection to the server was lost.",
+    "result.waitingRematch": "Waiting for opponent…",
+    "result.acceptRematch": "Accept rematch",
+    "result.opponentWantsRematch": "Your opponent wants a rematch!",
+    "result.opponentGone": "Your opponent has left.",
   },
 }
 
