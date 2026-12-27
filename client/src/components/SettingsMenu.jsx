@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SettingsIcon, Volume2Icon, VolumeXIcon, PencilIcon, VibrateIcon, VibrateOffIcon, LanguagesIcon, PointerIcon } from 'lucide-react'
 import LanguageToggle from './LanguageToggle'
+import IconButton from './IconButton'
 import { canVibrate } from '../haptics'
 import { useI18n } from '../i18n/i18n'
 
@@ -26,7 +27,7 @@ function SettingRow({ icon: Icon, label, hint, checked, onChange }) {
       </span>
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-medium text-gray-100">{label}</span>
-        <span className="block text-xs text-gray-400 leading-snug">{hint}</span>
+        <span className="block text-[13px] text-gray-400 leading-snug">{hint}</span>
       </span>
       <span
         className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
@@ -67,15 +68,9 @@ export default function SettingsMenu({ soundOn, onSoundChange, hapticsOn, onHapt
 
   return (
     <div ref={rootRef} className="relative flex">
-      <button
-        className={`p-2 md:p-1.5 rounded-full bg-transparent border-0 hover:text-white hover:bg-white/10 transition duration-200 ${open ? 'text-white bg-white/10' : 'text-gray-300'}`}
-        onClick={() => setOpen((o) => !o)}
-        aria-label={t('settings.title')}
-        aria-expanded={open}
-        title={t('settings.title')}
-      >
-        <SettingsIcon className={`h-6 w-6 md:h-5 md:w-5 transition-transform duration-300 ${open ? 'rotate-90' : ''}`} />
-      </button>
+      <IconButton label={t('settings.title')} aria-expanded={open} onClick={() => setOpen((o) => !o)} className={open ? 'text-white bg-white/10' : ''}>
+        <SettingsIcon className={`h-6 w-6 transition-transform duration-300 ${open ? 'rotate-90' : ''}`} />
+      </IconButton>
       {open && (
         <div className="settings-pop absolute right-0 top-full mt-3 z-50 w-72 max-w-[calc(100vw-2rem)] p-2 rounded-2xl bg-[#2b2b2b]/95 backdrop-blur-md border border-white/10 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">
           <div className="flex items-center gap-2 px-2.5 pt-1.5 pb-2.5 mb-1 border-b border-white/10">

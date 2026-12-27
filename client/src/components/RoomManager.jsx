@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ArrowLeftIcon, CheckIcon, LoaderCircleIcon, Share2Icon } from 'lucide-react'
+import Button from './Button'
 import { useI18n } from '../i18n/i18n'
 
 function generateRoomCode() {
@@ -11,6 +13,7 @@ function generateRoomCode() {
 export default function RoomManager({ onlineStatus, roomId, message, onCreate, onJoin, onBack }) {
   const { t } = useI18n()
   const [inputRoomId, setInputRoomId] = useState('')
+  const [copied, setCopied] = useState(false)
 
   function handleCreate() {
     onCreate(generateRoomCode())
@@ -21,35 +24,57 @@ export default function RoomManager({ onlineStatus, roomId, message, onCreate, o
     if (code) onJoin(code)
   }
 
+  async function shareCode() {
+    const text = `${t('online.shareText')} ${roomId}`
+    try {
+      if (navigator.share) await navigator.share({ text })
+      else {
+        await navigator.clipboard.writeText(roomId)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      }
+    } catch {
+      // Share sheet dismissed / clipboard blocked: nothing to do.
+    }
+  }
+
   return (
-    <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-[#242424] text-white p-4">
+    <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-app text-white px-4 py-8">
       <h1 className="text-4xl md:text-5xl font-bold mb-8">{t('online.title')}</h1>
 
       {onlineStatus === 'connecting' && (
-        <p className="text-gray-300 animate-pulse">{t('online.connecting')}</p>
+        <div className="flex flex-col items-center gap-3 text-gray-300">
+          <LoaderCircleIcon className="h-8 w-8 animate-spin motion-reduce:animate-none text-yellow-500" />
+          <p className="text-[15px]">{t('online.connecting')}</p>
+          {message && <p className="text-red-300 text-sm text-center">{message}</p>}
+        </div>
       )}
 
       {onlineStatus === 'waiting' && (
-        <div className="flex flex-col items-center gap-4">
-          <p className="text-gray-300">{t('online.shareCode')}</p>
-          <div className="text-4xl font-bold tracking-[0.3em] px-6 py-4 border-2 border-white rounded-lg bg-[#343434]">
+        <div className="flex flex-col items-center gap-4 w-full max-w-sm">
+          <p className="text-gray-300 text-[15px]">{t('online.shareCode')}</p>
+          <div className="w-full text-center text-4xl font-bold tracking-[0.3em] pl-[0.3em] py-5 rounded-2xl bg-surface border border-white/10">
             {roomId}
           </div>
-          <p className="text-gray-400 animate-pulse mt-2">{t('online.waiting')}</p>
+          <Button variant="secondary" className="w-full" onClick={shareCode}>
+            {copied ? <CheckIcon className="h-5 w-5 text-green-400" /> : <Share2Icon className="h-5 w-5" />}
+            {t(copied ? 'online.copied' : 'online.share')}
+          </Button>
+          <p className="flex items-center gap-2 text-gray-400 text-[15px] mt-2">
+            <LoaderCircleIcon className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+            {t('online.waiting')}
+          </p>
         </div>
       )}
 
       {onlineStatus === 'menu' && (
-        <div className="flex flex-col items-center gap-6 w-full max-w-sm">
-          <button
-            onClick={handleCreate}
-            className="w-full py-4 bg-gray-200 text-[#242424] font-semibold rounded-lg hover:scale-105 transition-transform duration-200"
-          >
+        <div className="flex flex-col items-center gap-5 w-full max-w-sm">
+          <Button variant="primary" size="lg" className="w-full" onClick={handleCreate}>
             {t('online.createRoom')}
-          </button>
+          </Button>
 
-          <div className="flex items-center w-full gap-3 text-gray-500 text-sm">
-            <span className="flex-1 h-px bg-gray-600" /> {t('common.or')} <span className="flex-1 h-px bg-gray-600" />
+          <div className="flex items-center w-full gap-3 text-gray-400 text-sm">
+            <span className="flex-1 h-px bg-white/10" /> {t('common.or')} <span className="flex-1 h-px bg-white/10" />
           </div>
 
           <div className="flex w-full gap-2">
@@ -59,26 +84,23 @@ export default function RoomManager({ onlineStatus, roomId, message, onCreate, o
               onKeyDown={(e) => e.key === 'Enter' && handleJoin()}
               placeholder={t('online.roomCodePlaceholder')}
               maxLength={5}
-              className="flex-1 px-4 py-3 rounded-lg bg-[#343434] border-2 border-gray-600 focus:border-white outline-none uppercase tracking-widest text-center"
+              autoCapitalize="characters"
+              autoComplete="off"
+              className="flex-1 min-w-0 h-12 px-4 rounded-xl bg-white/5 border border-white/10 focus:border-yellow-500 outline-none uppercase tracking-widest text-center text-lg placeholder:normal-case placeholder:tracking-normal placeholder:text-base placeholder:text-gray-400"
             />
-            <button
-              onClick={handleJoin}
-              className="px-5 py-3 border-2 border-white rounded-lg hover:bg-gray-800 transition duration-200"
-            >
+            <Button variant="secondary" className="h-12" onClick={handleJoin}>
               {t('online.join')}
-            </button>
+            </Button>
           </div>
 
-          {message && <p className="text-red-400 text-sm">{message}</p>}
+          {message && <p className="text-red-300 text-sm text-center">{message}</p>}
         </div>
       )}
 
-      <button
-        onClick={onBack}
-        className="mt-10 text-sm text-gray-400 hover:text-white transition-colors duration-200"
-      >
-        {t('common.backToMenu')}
-      </button>
+      <Button variant="ghost" className="mt-10" onClick={onBack}>
+        <ArrowLeftIcon className="h-5 w-5" />
+        {t('game.exitToMenu')}
+      </Button>
     </div>
   )
 }

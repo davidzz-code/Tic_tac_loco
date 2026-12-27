@@ -52,11 +52,11 @@ function easeOut(time) {
 // progress 0..1. They mirror the geometry in Mark.jsx.
 const STROKES = {
   [TURNS.X]: [
-    (p) => ({ x: 22 + 56 * p, y: 22 + 56 * p }),
-    (p) => ({ x: 78 - 56 * p, y: 22 + 56 * p }),
+    (p) => ({ x: 16 + 68 * p, y: 16 + 68 * p }),
+    (p) => ({ x: 84 - 68 * p, y: 16 + 68 * p }),
   ],
   [TURNS.O]: [
-    (p) => ({ x: 50 + 33 * Math.cos(2 * Math.PI * p), y: 50 + 33 * Math.sin(2 * Math.PI * p) }),
+    (p) => ({ x: 50 + 36 * Math.cos(2 * Math.PI * p), y: 50 + 36 * Math.sin(2 * Math.PI * p) }),
   ],
 }
 

@@ -3,7 +3,7 @@ import { GAME_MODES, TURNS } from '../constants'
 import Mark from './Mark'
 
 // Memoized so hovering (which re-renders Board) doesn't redraw all 81 cells.
-export default memo(function Square({ children, boardIndex, squareIndex, updateBoard, isSelected, disableClick = true, style, opacity = 'opacity-100', gameMode, turn, animateMark = false, previewMark = null, cellId, drawDelayMs = 0, onHover, confirmTap = false, isPending = false, onPick, highlighted = false }) {
+export default memo(function Square({ children, boardIndex, squareIndex, updateBoard, isSelected, disableClick = true, style, opacity = 'opacity-100', gameMode, turn, animateMark = false, previewMark = null, cellId, drawDelayMs = 0, onHover, confirmTap = false, isPending = false, onPick, highlighted = false, hovered = false }) {
   const selectedStyle = isSelected ? '' : `${opacity}`
   const showGhost = !children && previewMark && !disableClick
   const pointerTypeRef = useRef('mouse')
@@ -24,7 +24,9 @@ export default memo(function Square({ children, boardIndex, squareIndex, updateB
       className={`group h-full font-bold aspect-square flex justify-center items-center rounded-none transition-opacity duration-200 ${highlighted ? 'relative' : ''} ${style} ${selectedStyle}`}
       onClick={handleClick}
       onPointerDown={(e) => { pointerTypeRef.current = e.pointerType }}
-      onPointerEnter={onHover && ((e) => e.pointerType === 'mouse' && onHover({ boardIndex, squareIndex }))}
+      // Only a real mouse movement shows the hint: a board appearing under a still cursor
+      // (right after clicking a menu option) fires pointerenter without the user hovering.
+      onPointerMove={onHover && ((e) => e.pointerType === 'mouse' && (e.movementX || e.movementY) && onHover({ boardIndex, squareIndex }))}
       onPointerLeave={onHover && (() => onHover(null))}
       data-cell={cellId}
     >
@@ -38,7 +40,7 @@ export default memo(function Square({ children, boardIndex, squareIndex, updateB
           <Mark value={previewMark} className="opacity-50" />
         </span>
       ) : showGhost ? (
-        <Mark value={previewMark} className="opacity-0 [@media(hover:hover)]:group-hover:opacity-30 transition-opacity duration-150" />
+        <Mark value={previewMark} className={`transition-opacity duration-150 ${hovered ? 'opacity-30' : 'opacity-0'}`} />
       ) : null}
     </div>
   );
