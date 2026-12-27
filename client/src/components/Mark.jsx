@@ -21,7 +21,7 @@ export default function Mark({ value, animate = false, drawDelayMs = 0, classNam
   return (
     <svg
       viewBox="0 0 100 100"
-      className={`w-[80%] h-[80%] overflow-visible ${className}`}
+      className={`w-[88%] h-[88%] overflow-visible ${className}`}
       fill="none"
       stroke={stroke}
       strokeWidth={isX ? 11 : 9}
@@ -30,11 +30,11 @@ export default function Mark({ value, animate = false, drawDelayMs = 0, classNam
     >
       {isX ? (
         <>
-          <line x1="22" y1="22" x2="78" y2="78" pathLength="1" className={animate ? 'mark-draw' : ''} />
-          <line x1="78" y1="22" x2="22" y2="78" pathLength="1" className={animate ? 'mark-draw mark-x-2' : ''} />
+          <line x1="16" y1="16" x2="84" y2="84" pathLength="1" className={animate ? 'mark-draw' : ''} />
+          <line x1="84" y1="16" x2="16" y2="84" pathLength="1" className={animate ? 'mark-draw mark-x-2' : ''} />
         </>
       ) : (
-        <circle cx="50" cy="50" r="33" pathLength="1" className={animate ? 'mark-draw mark-o' : ''} />
+        <circle cx="50" cy="50" r="36" pathLength="1" className={animate ? 'mark-draw mark-o' : ''} />
       )}
     </svg>
   )

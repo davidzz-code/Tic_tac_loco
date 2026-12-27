@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Square from "./Square";
 import { TURNS } from "../constants";
 import { checkWinnerSmallBoard, isPlayable } from "../board";
@@ -42,6 +42,10 @@ function winningLineCoords(combo) {
 export default function Board({ board, updateBoard, endGameOpacity, activeSquares, gameMode, turn, previewMark, winningLine, winner, lastMove, boardLocked, showPencil, confirmTap, highlightBoard = null, highlightCell = null, reservedHeight = '13rem' }) {
   const [hovered, setHovered] = useState(null) // cell under the pointer, to hint where the opponent will be sent
   const [picked, setPicked] = useState(null) // touch: cell tapped once, waiting for the confirming tap
+  // Pointer moves fire often: keep the same object while still over the same cell, so Board doesn't re-render.
+  const handleHover = useCallback((cell) => setHovered((prev) => (
+    cell && prev && prev.boardIndex === cell.boardIndex && prev.squareIndex === cell.squareIndex ? prev : cell
+  )), [])
 
   // Any move (or a reset) drops the pending pick.
   useEffect(() => setPicked(null), [board])
@@ -85,7 +89,7 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
       }}
       >
       {board.map((smallBoard, boardIndex) => (
-        <div key={boardIndex} data-subboard={boardIndex} className={`relative grid grid-cols-3 ${getBoardStyle(boardIndex)} aspect-square p-1 sm:p-2.5 md:p-4`}>
+        <div key={boardIndex} data-subboard={boardIndex} className={`relative grid grid-cols-3 ${getBoardStyle(boardIndex)} aspect-square p-0.5 sm:p-2.5 md:p-4`}>
           <div
             className={`pointer-events-none absolute inset-1 rounded transition-opacity duration-200 ${shownTarget === boardIndex ? 'opacity-100' : 'opacity-0'}`}
             style={{ background: `${hintColor}14`, boxShadow: `inset 0 0 0 1.5px ${hintColor}66` }}
@@ -106,7 +110,8 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
                   previewMark={previewMark}
                   cellId={`${boardIndex}-${squareIndex}`}
                   drawDelayMs={delayFor(`${boardIndex}-${squareIndex}`)}
-                  onHover={setHovered}
+                  onHover={handleHover}
+                  hovered={hovered?.boardIndex === boardIndex && hovered?.squareIndex === squareIndex}
                   confirmTap={confirmTap}
                   isPending={pending?.boardIndex === boardIndex && pending?.squareIndex === squareIndex}
                   onPick={setPicked}

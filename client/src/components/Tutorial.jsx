@@ -8,6 +8,8 @@ import { playMark } from '../sound'
 import { vibrate } from '../haptics'
 import { unlockById } from '../achievements'
 import { placeBubble } from '../coachPlacement'
+import Button from './Button'
+import IconButton from './IconButton'
 import { layoutAnnotations } from '../tutorialAnnotations'
 import { useI18n } from '../i18n/i18n'
 
@@ -225,7 +227,7 @@ export default function Tutorial({ onExit, onPlayAi }) {
   const dots = (
     <div className="flex gap-1.5" aria-hidden="true">
       {STEPS.map((id, i) => (
-        <span key={id} className={`h-1.5 rounded-full transition-all duration-300 ${i === stepNumber ? 'w-4 bg-amber-500' : i < stepNumber ? 'w-1.5 bg-amber-400/70' : 'w-1.5 bg-gray-300'}`} />
+        <span key={id} className={`h-1.5 rounded-full transition-all duration-300 ${i === stepNumber ? 'w-4 bg-amber-500' : i < stepNumber ? 'w-1.5 bg-amber-400/70' : 'w-1.5 bg-amber-300'}`} />
       ))}
     </div>
   )
@@ -243,29 +245,21 @@ export default function Tutorial({ onExit, onPlayAi }) {
     <>
       <header className="w-full flex justify-between items-center px-2 sm:px-4 py-1 sm:py-2">
         <div className="flex items-center gap-2 md:gap-3">
-          <button
-            className="p-2 md:p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
-            onClick={skip}
-            aria-label={t('game.exitToMenu')}
-            title={t('game.exitToMenu')}
-          >
-            <ArrowLeftIcon className="h-6 w-6 md:h-5 md:w-5" />
-          </button>
+          <IconButton label={t('game.exitToMenu')} onClick={skip}>
+            <ArrowLeftIcon className="h-6 w-6" />
+          </IconButton>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold whitespace-nowrap" style={{ lineHeight: 1 }}>{t('tutorial.title')}</h2>
         </div>
         {!isDone && (
-          <button
-            className="px-3 py-1.5 rounded-full bg-transparent border border-gray-500 text-sm text-gray-300 hover:text-white hover:border-white transition duration-200"
-            onClick={skip}
-          >
+          <Button variant="secondary" className="rounded-full" onClick={skip}>
             {t('tutorial.skip')}
-          </button>
+          </Button>
         )}
       </header>
 
       {/* The whole game area is the stage, so the bubble can also use the free space around the board. */}
       <section ref={stageRef} className="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center pb-3 md:pb-6">
-        <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
+        <div className="flex justify-center w-full max-w-md md:max-w-full px-3 max-[359px]:px-6 sm:px-0">
           <Board
             board={board}
             updateBoard={handleTap}
@@ -360,7 +354,7 @@ export default function Tutorial({ onExit, onPlayAi }) {
                 </span>
               ) : (
                 <button
-                  className="px-3 py-1 rounded-md border-0 bg-gray-900 text-white text-xs font-medium hover:bg-gray-700 transition duration-200"
+                  className="relative h-7 px-3.5 rounded-lg border-0 bg-gray-900 text-white text-sm font-semibold [@media(hover:hover)]:hover:bg-gray-700 transition duration-200 after:absolute after:-inset-2 after:content-['']"
                   onClick={handleNext}
                 >
                   {t('tutorial.next')}

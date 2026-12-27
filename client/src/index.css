@@ -28,9 +28,16 @@ body {
 }
 
 /* Mark "drawn on paper" stroke animation (X / O) */
+/* Strokes stay invisible until their animation starts: WebKit (iOS) paints the
+   round cap of a still-empty dash, which showed as a dot where each line begins. */
 @keyframes ttl-mark-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
   to {
     stroke-dashoffset: 0;
+    opacity: 1;
   }
 }
 
@@ -38,6 +45,7 @@ body {
 .mark-draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
+  opacity: 0;
   animation: ttl-mark-draw 0.2s ease-out forwards;
   animation-delay: var(--draw-delay, 0s);
 }
@@ -57,13 +65,14 @@ body {
 
 /* Winning line drawn across the three winning sub-boards */
 @keyframes ttl-winning-line {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  from { stroke-dashoffset: 1; opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
 }
 
 .winning-line {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
+  opacity: 0;
   animation: ttl-winning-line 0.55s ease-out forwards;
 }
 
@@ -114,6 +123,7 @@ body {
 .anno-draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
+  opacity: 0;
   animation: ttl-winning-line 0.35s ease-out forwards;
 }
 
@@ -148,6 +158,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ai-dot,
   .settings-pop,
   .anno-fade,
   .sheet-up,
@@ -160,11 +171,13 @@ body {
   .mark-draw {
     animation: none;
     stroke-dashoffset: 0;
+    opacity: 1;
   }
   .winning-line,
   .anno-draw {
     animation: none;
     stroke-dashoffset: 0;
+    opacity: 1;
   }
   .anno-fade {
     opacity: 1;
@@ -176,7 +189,7 @@ body {
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
+  color-scheme: dark;
   color: rgba(255, 255, 255, 0.87);
   background-color: #242424;
 
@@ -186,43 +199,19 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  background-color: #242424;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+/* Keyboard focus only (a tap or click doesn't leave a ring behind). */
+:focus-visible {
+  outline: 2px solid #eab308;
+  outline-offset: 2px;
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+:focus:not(:focus-visible) {
+  outline: none;
 }

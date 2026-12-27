@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react'
+import Button from './Button'
 
 export default function ConfirmDialog({
   open,
@@ -31,28 +32,19 @@ export default function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-[#343434] border-2 border-white rounded-lg p-6 w-full max-w-sm"
+        className="winner-modal bg-surface border border-white/10 rounded-2xl shadow-modal p-5 w-full max-w-sm"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 id={titleId} className="text-xl font-semibold text-white mb-2">{title}</h3>
-        {message && <p className="text-gray-300 text-sm mb-6">{message}</p>}
-        <div className="flex justify-end gap-3">
-          <button
-            className="px-4 py-2 border-2 border-gray-500 text-gray-300 rounded-md hover:bg-gray-700 transition duration-200"
-            onClick={onCancel}
-          >
+        {message && <p className="text-gray-300 text-[15px] leading-snug mb-5">{message}</p>}
+        {/* Stacked on phones (main action on top, nearest the thumb's reach), side by side on wider screens. */}
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button variant="secondary" className="w-full sm:w-auto" onClick={onCancel}>
             {cancelLabel}
-          </button>
-          <button
-            className={`px-4 py-2 border-2 rounded-md transition duration-200 ${
-              danger
-                ? 'border-red-500 text-red-400 hover:bg-red-500/20'
-                : 'border-white text-white hover:bg-gray-700'
-            }`}
-            onClick={onConfirm}
-          >
+          </Button>
+          <Button variant={danger ? 'danger' : 'primary'} className="w-full sm:w-auto" autoFocus={!danger} onClick={onConfirm}>
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

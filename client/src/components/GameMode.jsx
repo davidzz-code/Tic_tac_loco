@@ -1,15 +1,35 @@
 import { useState } from "react"
 import { GAME_MODES, DIFFICULTY } from "../constants"
-import { XIcon, CircleIcon, UserIcon, CpuIcon, GlobeIcon, BarChart3Icon, TrophyIcon } from "lucide-react"
+import { XIcon, CircleIcon, UsersIcon, CpuIcon, GlobeIcon, BarChart3Icon, TrophyIcon, CircleHelpIcon, ChevronRightIcon, ArrowLeftIcon } from "lucide-react"
+import Button from "./Button"
+import IconButton from "./IconButton"
 import { useI18n } from "../i18n/i18n"
 import LanguageToggle from "./LanguageToggle"
 
 const DIFFICULTY_ORDER = [DIFFICULTY.EASY, DIFFICULTY.MEDIUM, DIFFICULTY.HARD]
 
-const DIFFICULTY_STYLES = {
-  [DIFFICULTY.EASY]: 'hover:border-green-500 hover:text-green-700',
-  [DIFFICULTY.MEDIUM]: 'hover:border-yellow-500 hover:text-yellow-700',
-  [DIFFICULTY.HARD]: 'hover:border-red-500 hover:text-red-700',
+const DIFFICULTY_DOT = {
+  [DIFFICULTY.EASY]: 'bg-green-400',
+  [DIFFICULTY.MEDIUM]: 'bg-yellow-500',
+  [DIFFICULTY.HARD]: 'bg-red-500',
+}
+
+// A full-width row card: icon tile, title + subtitle, chevron.
+function MenuRow({ icon, title, subtitle, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center gap-4 min-h-[76px] px-4 py-3 rounded-2xl bg-surface border border-white/10 text-left transition-colors active:scale-[0.99] motion-reduce:transform-none [@media(hover:hover)]:hover:bg-surface-2"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/5">{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-base font-semibold text-white">{title}</span>
+        {subtitle && <span className="block text-[13px] text-gray-400 leading-snug">{subtitle}</span>}
+      </span>
+      <ChevronRightIcon className="h-5 w-5 shrink-0 text-gray-400" />
+    </button>
+  )
 }
 
 export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowToPlayOpen, onOpenStats, onOpenAchievements, setDifficulty, guardStart = (action) => action() }) {
@@ -40,32 +60,21 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
   return (
     <>
       {/* Absolute boxes ignore main's padding, so the notch / status bar inset is applied here. */}
-      <header className='w-full absolute top-[env(safe-area-inset-top)] flex justify-end items-center gap-2 px-4 py-2 z-30'>
-          <button
-            className="p-2 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
-            onClick={onOpenAchievements}
-            aria-label={t('achievements.title')}
-            title={t('achievements.title')}
-          >
-            <TrophyIcon className="h-6 w-6 md:h-5 md:w-5" />
-          </button>
-          <button
-            className="p-2 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
-            onClick={onOpenStats}
-            aria-label={t('stats.title')}
-            title={t('stats.title')}
-          >
-            <BarChart3Icon className="h-6 w-6 md:h-5 md:w-5" />
-          </button>
-          <LanguageToggle />
-          <button
-            className="px-3 py-1 border-2 border-white rounded-md hover:bg-gray-800 hover:text-white transition duration-300 text-sm md:text-base"
-            onClick={() => setIsHowToPlayOpen(true)}
-          >
-            {t('common.howToPlay')}
-          </button>
+      <header className='w-full absolute top-[env(safe-area-inset-top)] flex justify-end items-center gap-1 px-2 sm:px-4 py-2 z-30'>
+          <IconButton label={t('achievements.title')} onClick={onOpenAchievements}>
+            <TrophyIcon className="h-6 w-6" />
+          </IconButton>
+          <IconButton label={t('stats.title')} onClick={onOpenStats}>
+            <BarChart3Icon className="h-6 w-6" />
+          </IconButton>
+          <IconButton label={t('common.howToPlay')} onClick={() => setIsHowToPlayOpen(true)}>
+            <CircleHelpIcon className="h-6 w-6" />
+          </IconButton>
+          <div className="ml-1">
+            <LanguageToggle />
+          </div>
       </header>
-      <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-[#242424] text-white px-4 pb-4 pt-16 relative">
+      <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-app text-white px-4 pb-6 pt-16 relative">
 
         <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
           <div className="absolute top-1/4 left-1/4 transform -translate-x-1/2 -translate-y-1/2 opacity-10">
@@ -81,7 +90,7 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
             <span
               key={index}
               className={`inline-block ${
-                index % 2 === 0 ? "hover:text-[#EF4444]" : "hover:text-[#3C82F6]"
+                index % 2 === 0 ? "[@media(hover:hover)]:hover:text-[#EF4444]" : "[@media(hover:hover)]:hover:text-[#3C82F6]"
               }`}
             >
               {char === " " ? " " : char}
@@ -89,63 +98,47 @@ export default function GameMode({ setGameMode, setIsGameModeSelected, setIsHowT
           ))}
         </h1>
 
-        <p className="text-gray-400 text-base md:text-lg mb-10 text-center z-10">
+        <p className="text-gray-400 text-base md:text-lg mb-8 text-center z-10">
           {t('menu.subtitle')}
         </p>
 
         {choosingDifficulty ? (
-          <div className="flex flex-col items-center gap-4 w-full max-w-xl z-10">
-            <p className="text-lg font-semibold">{t('menu.chooseDifficulty')}</p>
-            <div className="flex flex-row gap-4 flex-wrap justify-center">
-              {DIFFICULTY_ORDER.map((level) => (
-                <button
-                  key={level}
-                  onClick={() => handleSelectDifficulty(level)}
-                  className={`w-28 h-20 flex items-center justify-center bg-gray-200 text-[#242424] font-semibold rounded-lg border-2 border-transparent hover:scale-105 transition-all duration-200 ${DIFFICULTY_STYLES[level]}`}
-                >
-                  {t(`difficulty.${level}`)}
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={() => setChoosingDifficulty(false)}
-              className="mt-2 text-sm text-gray-400 hover:text-white transition-colors duration-200"
-            >
-              {t('common.back')}
-            </button>
+          <div className="flex flex-col items-center gap-3 w-full max-w-sm z-10">
+            <p className="text-lg font-semibold mb-1">{t('menu.chooseDifficulty')}</p>
+            {DIFFICULTY_ORDER.map((level) => (
+              <MenuRow
+                key={level}
+                onClick={() => handleSelectDifficulty(level)}
+                icon={<span className={`h-3 w-3 rounded-full ${DIFFICULTY_DOT[level]}`} />}
+                title={t(`difficulty.${level}`)}
+                subtitle={t(`difficulty.${level}Hint`)}
+              />
+            ))}
+            <Button variant="ghost" className="mt-2" onClick={() => setChoosingDifficulty(false)}>
+              <ArrowLeftIcon className="h-5 w-5" />
+              {t('common.backPlain')}
+            </Button>
           </div>
         ) : (
-          <div className="flex flex-row flex-wrap gap-6 w-full max-w-3xl items-stretch justify-center z-10">
-            <button
+          <div className="flex flex-col gap-3 w-full max-w-sm z-10">
+            <MenuRow
               onClick={() => guardStart(() => setChoosingDifficulty(true))}
-              className="w-44 h-36 flex flex-col items-center justify-center p-4 bg-gray-200 text-[#242424] rounded-lg border-0 hover:scale-105 hover:ring-4 hover:ring-[#EF4444]/60 transition-all duration-200 ease-in-out group"
-            >
-              <div className="flex items-center gap-2 group-hover:text-[#EF4444] transition-colors duration-200">
-                <UserIcon className="h-8 w-8" />
-                <CpuIcon className="h-8 w-8" />
-              </div>
-              <span className="mt-3 text-base font-bold leading-tight">{t('menu.singlePlayer')}</span>
-              <span className="text-xs text-gray-500 leading-tight">{t('menu.singlePlayerSub')}</span>
-            </button>
-            <button
+              icon={<CpuIcon className="h-6 w-6 text-red-400" />}
+              title={t('menu.singlePlayer')}
+              subtitle={t('menu.singlePlayerSub')}
+            />
+            <MenuRow
               onClick={handleClickDoublePlayer}
-              className="w-44 h-36 flex flex-col items-center justify-center p-4 bg-gray-200 text-[#242424] rounded-lg border-0 hover:scale-105 hover:ring-4 hover:ring-[#3C82F6]/60 transition-all duration-200 ease-in-out group"
-            >
-              <div className="flex items-center gap-2 group-hover:text-[#3C82F6] transition-colors duration-200">
-                <UserIcon className="h-8 w-8" />
-                <UserIcon className="h-8 w-8" />
-              </div>
-              <span className="mt-3 text-base font-bold leading-tight">{t('menu.twoPlayers')}</span>
-              <span className="text-xs text-gray-500 leading-tight">{t('menu.twoPlayersSub')}</span>
-            </button>
-            <button
+              icon={<UsersIcon className="h-6 w-6 text-blue-400" />}
+              title={t('menu.twoPlayers')}
+              subtitle={t('menu.twoPlayersSub')}
+            />
+            <MenuRow
               onClick={handleClickOnline}
-              className="w-44 h-36 flex flex-col items-center justify-center p-4 bg-gray-200 text-[#242424] rounded-lg border-0 hover:scale-105 hover:ring-4 hover:ring-[#3C82F6]/60 transition-all duration-200 ease-in-out group"
-            >
-              <GlobeIcon className="h-8 w-8 group-hover:text-[#3C82F6] transition-colors duration-200" />
-              <span className="mt-3 text-base font-bold leading-tight">{t('menu.online')}</span>
-              <span className="text-xs leading-tight opacity-0 select-none" aria-hidden="true">·</span>
-            </button>
+              icon={<GlobeIcon className="h-6 w-6 text-yellow-500" />}
+              title={t('menu.online')}
+              subtitle={t('menu.onlineSub')}
+            />
           </div>
         )}
       </div>

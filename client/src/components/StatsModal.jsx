@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/i18n'
 import Mark from './Mark'
 import ConfirmDialog from './ConfirmDialog'
 import AchievementsList from './AchievementsList'
+import IconButton from './IconButton'
 import { totalPlayed as countPlayed, syncAchievementsFromStats } from '../achievements'
 
 function formatPlayTime(ms) {
@@ -22,7 +23,7 @@ function Tile({ label, value }) {
   return (
     <div className="flex-1 min-w-0 rounded-xl bg-white/[0.04] px-3 py-3 text-center">
       <div className="text-xl font-semibold text-white tabular-nums truncate">{value}</div>
-      <div className="mt-0.5 text-xs text-gray-400 leading-tight">{label}</div>
+      <div className="mt-0.5 text-[13px] text-gray-400 leading-tight">{label}</div>
     </div>
   )
 }
@@ -42,6 +43,7 @@ function Section({ icon: Icon, title, children }) {
 // Win/loss/draw record with win rate and streaks (vs AI per difficulty, and online).
 function RecordRow({ label, record }) {
   const { t } = useI18n()
+  const plural = (n, one, many) => `${n} ${t(n === 1 ? one : many)}`
   const rate = winRate(record)
   return (
     <div className="rounded-xl bg-white/[0.04] px-3 py-2.5">
@@ -52,9 +54,9 @@ function RecordRow({ label, record }) {
       <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden" role="presentation">
         <div className="h-full rounded-full bg-yellow-600 transition-[width] duration-500" style={{ width: `${rate}%` }} />
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-400 tabular-nums">
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-gray-400 tabular-nums">
         <span>{record.played} {t(record.played === 1 ? 'stats.game' : 'stats.games')}</span>
-        <span>{record.wins}{t('stats.winsShort')} · {record.losses}{t('stats.lossesShort')} · {record.draws}{t('stats.drawsShort')}</span>
+        <span>{plural(record.wins, 'stats.win', 'stats.winsWord')} · {plural(record.losses, 'stats.loss', 'stats.lossesWord')} · {plural(record.draws, 'stats.draw', 'stats.drawsWord')}</span>
         {record.bestStreak > 0 && (
           <span className="inline-flex items-center gap-1">
             <FlameIcon className="h-3.5 w-3.5 text-orange-400" />
@@ -134,7 +136,7 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
             <span className="flex items-center gap-2"><span className="w-5 h-5 flex"><Mark value={TURNS.X} /></span>{stats.local.xWins}</span>
             <span className="flex flex-col items-center leading-tight">
               <span>{stats.local.draws}</span>
-              <span className="text-xs text-gray-400">{t('result.draws')}</span>
+              <span className="text-[13px] text-gray-400">{t('result.draws')}</span>
             </span>
             <span className="flex items-center gap-2">{stats.local.oWins}<span className="w-5 h-5 flex"><Mark value={TURNS.O} /></span></span>
           </div>
@@ -148,10 +150,10 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
       )}
 
       <button
-        className="mt-6 mx-auto flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-transparent border-0 text-xs text-gray-500 hover:text-red-400 transition-colors"
+        className="mt-6 mx-auto flex items-center gap-1.5 min-h-11 px-3 rounded-lg bg-transparent border-0 text-[13px] text-gray-400 [@media(hover:hover)]:hover:text-red-300 transition-colors"
         onClick={() => setConfirmReset(true)}
       >
-        <Trash2Icon className="h-3.5 w-3.5" />
+        <Trash2Icon className="h-4 w-4" />
         {t('stats.reset')}
       </button>
     </>
@@ -185,7 +187,7 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => selectTab(id)}
-                className={`relative flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border-0 bg-transparent text-sm font-medium transition-colors duration-300 ${
+                className={`relative flex items-center justify-center gap-1.5 min-h-11 px-3 rounded-lg border-0 bg-transparent text-sm font-medium transition-colors duration-300 ${
                   tab === id ? 'text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
@@ -194,13 +196,9 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
               </button>
             ))}
           </div>
-          <button
-            className="p-2 -mr-2 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
-            onClick={onClose}
-            aria-label={t('common.close')}
-          >
-            <XIcon className="h-5 w-5" />
-          </button>
+          <IconButton label={t('common.close')} className="-mr-2" onClick={onClose}>
+            <XIcon className="h-6 w-6" />
+          </IconButton>
         </header>
 
         {/* Fixed-height viewport: the panels sit side by side, slide, and each scrolls on its own. */}

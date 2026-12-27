@@ -24,7 +24,8 @@ import { vibrate, setHaptics } from './haptics'
 import { createStopwatch } from './stopwatch'
 import GameClock from './components/GameClock'
 import { useDelayedFlag } from './useDelayedFlag'
-import { RotateCcwIcon, ArrowLeftIcon } from 'lucide-react'
+import { RotateCcwIcon, ArrowLeftIcon, CircleHelpIcon } from 'lucide-react'
+import IconButton from './components/IconButton'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove } from './board'
 import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty } from './savedGame'
 
@@ -470,7 +471,7 @@ function App() {
       const celebrate = gameMode !== GAME_MODES.ONLINE || mainResult.mark === playerSymbol
       scheduleEnd(() => {
         if (celebrate) {
-          confetti()
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
           vibrate([40, 60, 40])
         }
         setEndGameOpacity('opacity-70 blur-sm')
@@ -541,6 +542,8 @@ function App() {
 
   // Only warn about reset/exit when there's an in-progress board to lose.
   const boardHasMoves = board.some((sub) => (typeof sub === 'string' ? true : sub.some(Boolean)))
+  // Your turn and you were sent to a closed board: you may play anywhere.
+  const freeChoiceHint = previewMark !== null && !boardLocked && boardHasMoves && activeSquares.every((s) => !s.disableClick)
 
   // Before the very first game, offer the guided game once.
   function guardStart(action) {
@@ -637,47 +640,28 @@ function App() {
         />
       ) : (
         <>
-          <header className={`w-full flex justify-between items-center px-2 sm:px-4 py-1 sm:py-2 ${endGameOpacity}`}>
-            <div className="flex items-center gap-2 md:gap-3">
-              <button
-                className="p-2 md:p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
-                onClick={requestExit}
-                aria-label={t('game.exitToMenu')}
-                title={t('game.exitToMenu')}
-              >
-                <ArrowLeftIcon className="h-6 w-6 md:h-5 md:w-5" />
-              </button>
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold whitespace-nowrap" style={{ lineHeight: 1 }}>Tic Tac Loco</h2>
-              {gameMode === GAME_MODES.SINGLE && (
-                <span className="hidden sm:inline-flex items-center leading-none px-2.5 py-1 border border-gray-500 text-gray-300 rounded-full text-xs md:text-sm translate-y-[2px]">
-                  {t(`difficulty.${difficulty}`)}
-                </span>
-              )}
-              {gameMode === GAME_MODES.ONLINE && (
-                <span className="hidden sm:inline-flex items-center leading-none px-2.5 py-1 border border-gray-500 text-gray-300 rounded-full text-xs md:text-sm translate-y-[2px]">
-                  {t('online.room')} {roomId} · {playerSymbol}
-                </span>
-              )}
+          <header className={`w-full flex justify-between items-center gap-2 px-1 sm:px-4 py-1 sm:py-2 ${endGameOpacity}`}>
+            <div className="flex items-center gap-1 sm:gap-3 min-w-0">
+              <IconButton label={t('game.exitToMenu')} onClick={requestExit}>
+                <ArrowLeftIcon className="h-6 w-6" />
+              </IconButton>
+              <h2 className="hidden sm:block text-2xl md:text-3xl font-semibold whitespace-nowrap" style={{ lineHeight: 1 }}>Tic Tac Loco</h2>
+              {/* What you're playing; on phones it replaces the title. */}
+              <span className="inline-flex items-center min-w-0 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-sm text-gray-200 whitespace-nowrap truncate">
+                {gameMode === GAME_MODES.SINGLE && `${t('game.vsAi')} · ${t(`difficulty.${difficulty}`)}`}
+                {gameMode === GAME_MODES.DOUBLE && t('game.twoPlayers')}
+                {gameMode === GAME_MODES.ONLINE && `${t('online.room')} ${roomId} · ${playerSymbol ?? ''}`}
+              </span>
             </div>
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex items-center shrink-0">
               {gameMode !== GAME_MODES.ONLINE && (
-                <button
-                  className="p-2 md:p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
-                  onClick={requestReset}
-                  aria-label={t('game.restart')}
-                  title={t('game.restart')}
-                >
-                  <RotateCcwIcon className="h-6 w-6 md:h-5 md:w-5" />
-                </button>
+                <IconButton label={t('game.restart')} onClick={requestReset}>
+                  <RotateCcwIcon className="h-6 w-6" />
+                </IconButton>
               )}
-              <button
-                className="p-2 md:p-1.5 rounded-full bg-transparent border-0 text-gray-300 hover:text-white hover:bg-white/10 transition duration-200"
-                onClick={() => setIsHowToPlayOpen(true)}
-                aria-label={t('common.howToPlay')}
-                title={t('common.howToPlay')}
-              >
-                <span className="inline-flex items-center justify-center h-6 w-6 md:h-5 md:w-5 text-2xl font-bold leading-none">?</span>
-              </button>
+              <IconButton label={t('common.howToPlay')} onClick={() => setIsHowToPlayOpen(true)}>
+                <CircleHelpIcon className="h-6 w-6" />
+              </IconButton>
               <SettingsMenu
                 soundOn={!soundMuted}
                 onSoundChange={toggleSound}
@@ -689,7 +673,7 @@ function App() {
                 onShowPencilChange={changeShowPencil}
               />
               {/* On narrow phones the language lives in the settings menu instead. */}
-              <div className="hidden sm:flex">
+              <div className="hidden sm:flex ml-1">
                 <LanguageToggle />
               </div>
             </div>
@@ -708,6 +692,10 @@ function App() {
                 </p>
               )}
               <GameClock clock={clock} />
+              {/* Fixed-height line so the board doesn't move when the hint appears. */}
+              <p className={`h-5 text-sm text-yellow-500 transition-opacity duration-300 ${freeChoiceHint ? 'opacity-100' : 'opacity-0'}`} aria-live="polite">
+                {freeChoiceHint ? t('game.playAnywhere') : ''}
+              </p>
             </div>
             <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
               <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} />

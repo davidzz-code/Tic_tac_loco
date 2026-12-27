@@ -1,103 +1,123 @@
-import { useEffect, useState } from 'react';
-import { GraduationCapIcon } from 'lucide-react'
-import { useI18n } from '../i18n/i18n';
-import { tutorialSlides } from '../i18n/translations';
+import { useEffect, useRef, useState } from 'react'
+import { GraduationCapIcon, XIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { useI18n } from '../i18n/i18n'
+import { tutorialSlides } from '../i18n/translations'
+import Button from './Button'
+import IconButton from './IconButton'
+
+const SWIPE_MIN_PX = 50
 
 export default function HowToPlay({ setIsHowToPlayOpen, onStartTutorial }) {
-  const { t, lang } = useI18n();
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const { t, lang } = useI18n()
+  const [currentSlide, setCurrentSlide] = useState(0)
+  const touchStart = useRef(null)
 
-  const slides = tutorialSlides[lang] || tutorialSlides.es;
+  const slides = tutorialSlides[lang] || tutorialSlides.es
+  const slide = slides[currentSlide]
+  const isLast = currentSlide === slides.length - 1
 
-  const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % slides.length);
-  };
-
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
-  };
+  const goTo = (index) => setCurrentSlide(Math.min(Math.max(index, 0), slides.length - 1))
 
   function closeHowToPlay() {
-    setIsHowToPlayOpen(false);
+    setIsHowToPlayOpen(false)
   }
 
   useEffect(() => {
-    const onKeyDown = (e) => e.key === 'Escape' && closeHowToPlay()
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeHowToPlay()
+      if (e.key === 'ArrowRight') setCurrentSlide((i) => Math.min(i + 1, slides.length - 1))
+      if (e.key === 'ArrowLeft') setCurrentSlide((i) => Math.max(i - 1, 0))
+    }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [slides.length])
 
-  const hasTwoImages = slides[currentSlide].imgSrc.length === 2;
+  // Horizontal swipe changes slide on touch screens.
+  function onTouchEnd(e) {
+    if (!touchStart.current) return
+    const dx = e.changedTouches[0].clientX - touchStart.current.x
+    const dy = e.changedTouches[0].clientY - touchStart.current.y
+    touchStart.current = null
+    if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5) goTo(currentSlide + (dx < 0 ? 1 : -1))
+  }
 
   return (
     <div
-      className="fixed inset-0 bg-gray-600 bg-opacity-80 flex justify-center items-center z-50 overflow-y-auto pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className="fixed inset-0 z-50 flex justify-center items-center bg-black/60 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
       onClick={closeHowToPlay}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={t('common.howToPlay')}
-        className={`bg-[#242424] border-2 border-white p-6 rounded-lg mx-6 w-full max-w-xl`}
+        className="winner-modal flex flex-col w-full max-w-lg h-full max-h-[44rem] rounded-2xl bg-surface border border-white/10 shadow-modal"
         onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => { touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+        onTouchEnd={onTouchEnd}
       >
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-sm font-semibold text-center">{t('common.howToPlay')}</h2>
-          <button onClick={closeHowToPlay} aria-label={t('common.close')} className="text-md px-4 py-2 font-bold">X</button>
-        </div>
+        <header className="shrink-0 flex items-center justify-between pl-5 pr-2 pt-2">
+          <h2 className="text-base font-semibold text-white">{t('common.howToPlay')}</h2>
+          <IconButton label={t('common.close')} onClick={closeHowToPlay}>
+            <XIcon className="h-6 w-6" />
+          </IconButton>
+        </header>
 
-        {onStartTutorial && (
-          <button
-            className="mb-5 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-yellow-600/50 bg-yellow-600/10 text-sm font-medium text-white hover:bg-yellow-600/20 transition-colors"
-            onClick={onStartTutorial}
-          >
-            <GraduationCapIcon className="h-5 w-5 text-yellow-400" />
-            {t('tutorial.learnByPlaying')}
-          </button>
-        )}
-
-        {/* Contenido */}
-        <div className="flex flex-col items-center text-center">
-          <div className="w-3/4">
-            <div className="flex justify-center items-center gap-2 text-2xl mb-3">
-              <span role="img" aria-label="objetivo">{slides[currentSlide].emoji}</span>
-              <h2 className="font-semibold">{slides[currentSlide].title}</h2>
-            </div>
-            <p className='text-lg mb-4'>{slides[currentSlide].text}</p>
-            <p className='text-lg'>{slides[currentSlide].secondText}</p>
-          </div>
-          {/* Mostrar imágenes */}
-          {slides[currentSlide].imgSrc.length > 0 && (
-            <div className={`flex ${hasTwoImages ? 'justify-center w-1/2' : 'w-1/2'} mt-4`}>
-              {slides[currentSlide].imgSrc.map((src, index) => (
-                <img
-                  key={index}
-                  src={src}
-                  alt={`Instrucción visual ${index + 1}`}
-                  className="w-full max-w-xs object-cover rounded-md"
-                />
-              ))}
-            </div>
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-2">
+          {onStartTutorial && (
+            <button
+              type="button"
+              className="mb-5 w-full min-h-11 flex items-center justify-center gap-2 px-4 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-[15px] font-semibold text-white [@media(hover:hover)]:hover:bg-yellow-500/15 transition-colors"
+              onClick={onStartTutorial}
+            >
+              <GraduationCapIcon className="h-5 w-5 text-yellow-500" />
+              {t('tutorial.learnByPlaying')}
+            </button>
           )}
+
+          <div key={currentSlide} className="settings-pop flex flex-col items-center text-center">
+            <div className="flex justify-center items-center gap-2 text-xl mb-3">
+              <span aria-hidden="true">{slide.emoji}</span>
+              <h3 className="font-semibold text-white">{slide.title}</h3>
+            </div>
+            <p className="text-base text-gray-200 leading-relaxed">{slide.text}</p>
+            {slide.secondText && <p className="mt-3 text-base text-gray-200 leading-relaxed">{slide.secondText}</p>}
+            {slide.imgSrc.length > 0 && (
+              <div className="mt-5 flex justify-center gap-3 w-full">
+                {slide.imgSrc.map((src, index) => (
+                  <img
+                    key={src}
+                    src={src}
+                    alt={`${slide.title} ${index + 1}`}
+                    className={`${slide.imgSrc.length === 2 ? 'w-[calc(50%-0.375rem)]' : 'w-full max-w-xs'} rounded-xl object-cover`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Controles de navegación */}
-        <div className="flex justify-between mt-4">
-          <button
-            onClick={prevSlide}
-            className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-          >
-            ←
-          </button>
-          <button
-            onClick={nextSlide}
-            className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-          >
-            →
-          </button>
-        </div>
+        {/* Pinned footer: previous · progress · next */}
+        <footer className="shrink-0 flex items-center justify-between gap-3 px-3 py-3 border-t border-white/10">
+          <Button variant="ghost" onClick={() => goTo(currentSlide - 1)} disabled={currentSlide === 0}>
+            <ChevronLeftIcon className="h-5 w-5" />
+            {t('common.previous')}
+          </Button>
+          <div className="flex gap-1.5" aria-hidden="true">
+            {slides.map((_, i) => (
+              <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === currentSlide ? 'w-4 bg-yellow-500' : 'w-1.5 bg-white/25'}`} />
+            ))}
+          </div>
+          {isLast ? (
+            <Button variant="primary" onClick={closeHowToPlay}>{t('common.gotIt')}</Button>
+          ) : (
+            <Button variant="secondary" onClick={() => goTo(currentSlide + 1)}>
+              {t('common.next')}
+              <ChevronRightIcon className="h-5 w-5" />
+            </Button>
+          )}
+        </footer>
       </div>
     </div>
-  );
+  )
 }
