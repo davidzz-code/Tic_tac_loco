@@ -22,8 +22,9 @@ function PlayerClock({ clock, mark }) {
   )
 }
 
-// One player in the turn row: avatar + mark (+ clock in timed games); the player to move is highlighted.
-function Player({ icon: Icon, mark, active, mirrored = false, clock = null }) {
+// One player in the turn row: icon (or the local player's avatar) + mark (+ clock in timed games);
+// the player to move is highlighted.
+function Player({ icon: Icon, avatar = null, mark, active, mirrored = false, clock = null }) {
   return (
     <div className="flex flex-col items-center gap-1.5">
       <div
@@ -31,7 +32,11 @@ function Player({ icon: Icon, mark, active, mirrored = false, clock = null }) {
           active ? 'bg-white/[0.06] ring-1 ring-inset ring-yellow-500/40' : 'opacity-40'
         }`}
       >
-        <Icon className="h-7 w-7 sm:h-9 sm:w-9 text-gray-200" />
+        {avatar ? (
+          <span className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-surface-2 text-[22px] sm:text-[26px] leading-none" aria-hidden="true">{avatar}</span>
+        ) : (
+          <Icon className="h-7 w-7 sm:h-9 sm:w-9 text-gray-200" />
+        )}
         <span className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center">
           <Mark value={mark} />
         </span>
@@ -41,20 +46,22 @@ function Player({ icon: Icon, mark, active, mirrored = false, clock = null }) {
   )
 }
 
-export default function Turns({ turn, endGameOpacity, gameMode, isAiThinking, score, chessClock = null }) {
+// myAvatar: the local player's emoji, shown vs the AI (as ✕) and online (as playerSymbol).
+export default function Turns({ turn, endGameOpacity, gameMode, isAiThinking, score, chessClock = null, myAvatar = null, playerSymbol = null }) {
   const { t } = useI18n()
   const isSingle = gameMode === GAME_MODES.SINGLE
+  const me = isSingle ? TURNS.X : gameMode === GAME_MODES.ONLINE ? playerSymbol : null
 
   return (
     <section className={`flex flex-col justify-center items-center space-y-2 ${endGameOpacity}`}>
       <div className="flex justify-center items-start gap-2 sm:gap-4">
-        <Player icon={UserIcon} mark={TURNS.X} active={turn === TURNS.X} clock={chessClock} />
+        <Player icon={UserIcon} avatar={me === TURNS.X ? myAvatar : null} mark={TURNS.X} active={turn === TURNS.X} clock={chessClock} />
         {/* Session wins, X – O */}
         <span className="min-w-[4rem] mt-3.5 sm:mt-[18px] text-center text-2xl font-semibold tabular-nums text-white" aria-label={t('game.score')}>
           {score[TURNS.X]}<span className="mx-1.5 text-gray-400">–</span>{score[TURNS.O]}
         </span>
         {/* Against the AI only your clock runs, so the AI has none. */}
-        <Player icon={isSingle ? CpuIcon : UserIcon} mark={TURNS.O} active={turn === TURNS.O} mirrored clock={isSingle ? null : chessClock} />
+        <Player icon={isSingle ? CpuIcon : UserIcon} avatar={me === TURNS.O ? myAvatar : null} mark={TURNS.O} active={turn === TURNS.O} mirrored clock={isSingle ? null : chessClock} />
       </div>
 
       {/* Fixed height reserves the row so the board doesn't jump when it appears. */}
