@@ -16,7 +16,7 @@ function resultKeys(winner, gameMode, playerSymbol) {
 
 const TITLE_COLOR = { win: 'text-white', lose: 'text-gray-300', draw: 'text-white' }
 
-export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, newAchievements = [], onRematch, onChangeMode, onShowStats, onShowAchievements, rematch = null, opponentGone = false }) {
+export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, newAchievements = [], onRematch, onChangeMode, onShowStats, onShowAchievements, rematch = null, opponentGone = false, timeout = false }) {
   const { t } = useI18n()
   if (winner === null) return null
 
@@ -42,7 +42,7 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
         </div>
 
         <h2 id="winner-title" className={`text-2xl sm:text-3xl font-semibold ${TITLE_COLOR[tone]}`}>{t(title)}</h2>
-        <p className="mt-2 text-sm text-gray-400">{t(subtitle)}</p>
+        <p className={`mt-2 text-sm ${timeout ? 'text-red-300' : 'text-gray-400'}`}>{t(timeout ? 'result.timeout' : subtitle)}</p>
         {durationMs != null && (
           <p className="mt-3 flex items-center gap-1.5 text-sm text-gray-300 tabular-nums">
             <TimerIcon className="h-4 w-4 text-gray-400" />

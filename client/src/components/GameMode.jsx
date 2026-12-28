@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { GAME_MODES, DIFFICULTY } from "../constants"
-import { UsersIcon, CpuIcon, GlobeIcon, BarChart3Icon, TrophyIcon, CircleHelpIcon, ChevronRightIcon, ArrowLeftIcon, FlameIcon, Gamepad2Icon, GraduationCapIcon, SproutIcon, SwordsIcon } from "lucide-react"
+import { UsersIcon, CpuIcon, GlobeIcon, BarChart3Icon, TrophyIcon, CircleHelpIcon, ChevronRightIcon, ArrowLeftIcon, FlameIcon, Gamepad2Icon, GraduationCapIcon, SproutIcon, SwordsIcon, TimerIcon, InfinityIcon, ZapIcon, HourglassIcon, CheckIcon } from "lucide-react"
 import Button from "./Button"
 import IconButton from "./IconButton"
 import { useI18n } from "../i18n/i18n"
@@ -9,6 +9,13 @@ import { loadStats } from "../stats"
 import { ACHIEVEMENTS, loadUnlocked, totalPlayed } from "../achievements"
 
 const DIFFICULTY_ORDER = [DIFFICULTY.EASY, DIFFICULTY.MEDIUM, DIFFICULTY.HARD]
+// Time options (see TIME_CONTROLS), shown after choosing 1 or 2 players.
+const TIME_OPTIONS = [
+  { key: 'none', icon: InfinityIcon, accent: 'green', hint: 'time.noneHint' },
+  { key: '3', icon: ZapIcon, accent: 'red', hint: 'time.fastHint' },
+  { key: '5', icon: TimerIcon, accent: 'gold', hint: 'time.mediumHint' },
+  { key: '10', icon: HourglassIcon, accent: 'blue', hint: 'time.slowHint' },
+]
 
 const DIFFICULTY_ACCENT = { [DIFFICULTY.EASY]: 'green', [DIFFICULTY.MEDIUM]: 'gold', [DIFFICULTY.HARD]: 'red' }
 const DIFFICULTY_ICON = { [DIFFICULTY.EASY]: SproutIcon, [DIFFICULTY.MEDIUM]: SwordsIcon, [DIFFICULTY.HARD]: FlameIcon }
@@ -22,7 +29,7 @@ const MODE_ACCENT = {
 }
 
 // A full-width row card: icon tile, title + subtitle, chevron.
-function MenuRow({ accent, icon: Icon, title, subtitle, onClick }) {
+function MenuRow({ accent, icon: Icon, title, subtitle, onClick, selected = false }) {
   const colors = MODE_ACCENT[accent]
   return (
     <button
@@ -37,15 +44,17 @@ function MenuRow({ accent, icon: Icon, title, subtitle, onClick }) {
         <span className="block text-base font-semibold text-white">{title}</span>
         {subtitle && <span className="block text-[13px] leading-snug text-gray-300">{subtitle}</span>}
       </span>
-      <ChevronRightIcon className="h-5 w-5 shrink-0 text-gray-400" />
+      {selected ? <CheckIcon className="h-5 w-5 shrink-0 text-yellow-500" /> : <ChevronRightIcon className="h-5 w-5 shrink-0 text-gray-400" />}
     </button>
   )
 }
 
-// onStart(mode, difficulty?) starts a game; guardStart(action) may first offer the guided game.
-export default function GameMode({ onStart, guardStart = (action) => action(), onStartTutorial, onOpenHowToPlay, onOpenStats, onOpenAchievements }) {
+// onStart(mode, difficulty?, timeControl?) starts a game; guardStart(action) may first offer the guided game.
+// Steps: modes → (1 player) difficulty → time; 2 players go straight to time; online starts directly.
+export default function GameMode({ onStart, guardStart = (action) => action(), timeControl = 'none', onStartTutorial, onOpenHowToPlay, onOpenStats, onOpenAchievements }) {
   const { t } = useI18n()
-  const [choosingDifficulty, setChoosingDifficulty] = useState(false)
+  const [step, setStep] = useState('modes') // 'modes' | 'difficulty' | 'time'
+  const [pending, setPending] = useState({ mode: null, level: null }) // what the time step will start
   const [progress] = useState(() => {
     const stats = loadStats()
     const unlocked = loadUnlocked()
@@ -57,7 +66,10 @@ export default function GameMode({ onStart, guardStart = (action) => action(), o
   })
 
   function handleClickDoublePlayer() {
-    guardStart(() => onStart(GAME_MODES.DOUBLE))
+    guardStart(() => {
+      setPending({ mode: GAME_MODES.DOUBLE, level: null })
+      setStep('time')
+    })
   }
 
   function handleClickOnline() {
@@ -65,7 +77,12 @@ export default function GameMode({ onStart, guardStart = (action) => action(), o
   }
 
   function handleSelectDifficulty(level) {
-    onStart(GAME_MODES.SINGLE, level)
+    setPending({ mode: GAME_MODES.SINGLE, level })
+    setStep('time')
+  }
+
+  function goBack() {
+    setStep(step === 'time' && pending.mode === GAME_MODES.SINGLE ? 'difficulty' : 'modes')
   }
 
   return (
@@ -93,13 +110,33 @@ export default function GameMode({ onStart, guardStart = (action) => action(), o
       >
         <div className="relative flex flex-col items-center w-full max-w-sm">
           <h1 className="text-5xl md:text-6xl font-extrabold leading-none text-center tracking-tight">
-            <span className="text-blue-500 [text-shadow:0_0_28px_rgba(59,130,246,0.4)]">Tic</span>{' '}
-            <span className="text-red-500 [text-shadow:0_0_28px_rgba(239,68,68,0.4)]">Tac</span>{' '}
+            <span className="text-blue-500">Tic</span>{' '}
+            <span className="text-red-500">Tac</span>{' '}
             <span className="text-white">Loco</span>
           </h1>
           <p className="mt-3 mb-8 text-center text-base text-gray-300">{t('menu.subtitle')}</p>
 
-          {choosingDifficulty ? (
+          {step === 'time' ? (
+            <div className="flex flex-col items-center gap-3 w-full">
+              <p className="text-lg font-semibold mb-1">{t('time.choose')}</p>
+              {TIME_OPTIONS.map(({ key, icon, accent, hint }) => (
+                <MenuRow
+                  key={key}
+                  accent={accent}
+                  icon={icon}
+                  onClick={() => onStart(pending.mode, pending.level, key)}
+                  title={key === 'none' ? t('time.none') : `${key} min`}
+                  subtitle={t(hint)}
+                  selected={key === timeControl}
+                />
+              ))}
+              <p className="px-1 text-center text-[13px] leading-snug text-gray-400">{t('time.hint')}</p>
+              <Button variant="ghost" className="mt-1" onClick={goBack}>
+                <ArrowLeftIcon className="h-5 w-5" />
+                {t('common.backPlain')}
+              </Button>
+            </div>
+          ) : step === 'difficulty' ? (
             <div className="flex flex-col items-center gap-3 w-full">
               <p className="text-lg font-semibold mb-1">{t('menu.chooseDifficulty')}</p>
               {DIFFICULTY_ORDER.map((level) => (
@@ -112,14 +149,14 @@ export default function GameMode({ onStart, guardStart = (action) => action(), o
                   subtitle={t(`difficulty.${level}Hint`)}
                 />
               ))}
-              <Button variant="ghost" className="mt-2" onClick={() => setChoosingDifficulty(false)}>
+              <Button variant="ghost" className="mt-2" onClick={goBack}>
                 <ArrowLeftIcon className="h-5 w-5" />
                 {t('common.backPlain')}
               </Button>
             </div>
           ) : (
             <div className="flex flex-col gap-3 w-full">
-              <MenuRow accent="red" icon={CpuIcon} onClick={() => guardStart(() => setChoosingDifficulty(true))} title={t('menu.singlePlayer')} subtitle={t('menu.singlePlayerSub')} />
+              <MenuRow accent="red" icon={CpuIcon} onClick={() => guardStart(() => setStep('difficulty'))} title={t('menu.singlePlayer')} subtitle={t('menu.singlePlayerSub')} />
               <MenuRow accent="blue" icon={UsersIcon} onClick={handleClickDoublePlayer} title={t('menu.twoPlayers')} subtitle={t('menu.twoPlayersSub')} />
               <MenuRow accent="gold" icon={GlobeIcon} onClick={handleClickOnline} title={t('menu.online')} subtitle={t('menu.onlineSub')} />
 
