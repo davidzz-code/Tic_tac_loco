@@ -27,6 +27,7 @@ import { useOnlineRoom } from './hooks/useOnlineRoom'
 import { useChessClock } from './hooks/useChessClock'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove } from './board'
 import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty, readTimeControl } from './savedGame'
+import { loadProfile, avatarById } from './profile'
 
 const createEmptyBoard = () => Array.from({ length: 9 }, () => Array(9).fill(null))
 
@@ -441,7 +442,6 @@ function App() {
           onStart={startGame}
           guardStart={guardStart}
           timeControl={timeControl}
-          onStartTutorial={startTutorial}
           onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
           onOpenStats={() => setStatsTab('stats')}
           onOpenAchievements={() => setStatsTab('achievements')}
@@ -491,7 +491,7 @@ function App() {
             <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
               <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} />
             </div>
-            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} />
+            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={avatarById(loadProfile().avatar).emoji} playerSymbol={playerSymbol} />
             {resultVisible && (
               <WinnerModal
                 winner={winner}
