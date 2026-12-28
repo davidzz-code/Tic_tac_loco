@@ -29,3 +29,12 @@ export const DIFFICULTY = {
   MEDIUM: 'medium',
   HARD: 'hard',
 }
+
+// Timed mode: minutes each player has for the whole game (no time added per move).
+// 'none' = no clock. Not used online (that would need server-side clocks).
+export const TIME_CONTROLS = {
+  none: null,
+  '3': { baseMs: 180_000, incrementMs: 0 },
+  '5': { baseMs: 300_000, incrementMs: 0 },
+  '10': { baseMs: 600_000, incrementMs: 0 },
+}

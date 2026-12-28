@@ -1,5 +1,5 @@
 import './App.css'
-import { GAME_MODES, TURNS, DIFFICULTY, PENCIL_TRAVEL_MS } from './constants'
+import { GAME_MODES, TURNS, DIFFICULTY, PENCIL_TRAVEL_MS, TIME_CONTROLS } from './constants'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useI18n } from './i18n/i18n'
 import Turns from './components/Turns'
@@ -24,8 +24,9 @@ import { useSettings } from './hooks/useSettings'
 import { useGameClock } from './hooks/useGameClock'
 import { useAiPlayer } from './hooks/useAiPlayer'
 import { useOnlineRoom } from './hooks/useOnlineRoom'
+import { useChessClock } from './hooks/useChessClock'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove } from './board'
-import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty } from './savedGame'
+import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty, readTimeControl } from './savedGame'
 
 const createEmptyBoard = () => Array.from({ length: 9 }, () => Array(9).fill(null))
 
@@ -74,6 +75,12 @@ function App() {
   const [gameDurationMs, setGameDurationMs] = useState(null)
   const [newAchievements, setNewAchievements] = useState([]) // unlocked by the game that just ended
   const maxDeficitRef = useRef(0) // largest sub-board lead the rival had this game (for "comeback")
+  const [endReason, setEndReason] = useState(null) // 'timeout' when the game ended on the clock
+
+  // Timed mode: the menu's choice applies to new local games; each game keeps its own control.
+  const [timeControl, setTimeControl] = useState(readTimeControl)
+  const gameTimeControlRef = useRef(savedGame?.timeControl ?? 'none')
+  const chess = useChessClock((mark) => handleTimeout(mark))
 
   // The AI and the online opponent play through updateBoard (always the latest one).
   const ai = useAiPlayer((boardIndex, squareIndex) => updateBoard(boardIndex, squareIndex))
@@ -99,6 +106,7 @@ function App() {
     clock.reset()
     setGameDurationMs(null)
     setNewAchievements([])
+    setEndReason(null)
     maxDeficitRef.current = 0
   }, [clock])
 
@@ -115,6 +123,8 @@ function App() {
   useEffect(() => {
     if (!savedGame) return
     clock.start()
+    const control = gameMode !== GAME_MODES.ONLINE && TIME_CONTROLS[savedGame.timeControl]
+    if (control) chess.reset(control, savedGame.clocks)?.start(savedGame.turn === TURNS.O && gameMode === GAME_MODES.SINGLE ? null : savedGame.turn)
     if (gameMode === GAME_MODES.SINGLE && isGameModeSelected && savedGame.turn === TURNS.O) {
       const open = savedGame.activeSquares?.flatMap((s, i) => (s.disableClick ? [] : [i])) ?? []
       ai.request(savedGame.board, open.length === 1 ? open[0] : -1, difficulty)
@@ -122,10 +132,31 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // A new local game gets the chosen time control (online games have no clock).
+  function newGameClock(mode, chosen = timeControl) {
+    const key = mode === GAME_MODES.ONLINE ? 'none' : chosen
+    gameTimeControlRef.current = key
+    chess.reset(TIME_CONTROLS[key])
+  }
+
   function resetGame() {
     resetLocal()
     ai.cancel()
     clearSavedGame()
+    newGameClock(gameMode)
+  }
+
+  // The running player's time is up: they lose.
+  function handleTimeout(mark) {
+    if (winner !== null) return
+    ai.cancel()
+    finishGame({ result: mark === TURNS.X ? TURNS.O : TURNS.X, finalBoard: board, reason: 'timeout' })
+  }
+
+  // Starts the clock of the player to move (the AI has none).
+  function startTurnClock(mark) {
+    if (!chess.clock || (gameMode === GAME_MODES.SINGLE && mark === TURNS.O)) return
+    chess.clock.start(mark)
   }
 
   // Online, a rematch needs both players (see useOnlineRoom).
@@ -142,6 +173,7 @@ function App() {
     setIsGameModeSelected(false)
     setGameMode('')
     setScore({ [TURNS.X]: 0, [TURNS.O]: 0, draws: 0 })
+    chess.reset(null)
     window.localStorage.removeItem('game-mode')
     window.localStorage.removeItem('is-game-mode-selected')
   }
@@ -161,6 +193,36 @@ function App() {
       fn()
     }, ms)
     endTimersRef.current.add(timer)
+  }
+
+  // result: winning mark, or false for a draw. delayMs lets the last mark finish drawing first.
+  function finishGame({ result, finalBoard, combo = null, delayMs = 0, reason = null }) {
+    // Mark the game over now (blocks further moves) but delay the modal + blur so the
+    // winning line (or the last mark) is seen first.
+    setWinner(result)
+    setEndReason(reason)
+    if (result) {
+      setWinningLine(combo)
+      setScore((s) => ({ ...s, [result]: s[result] + 1 }))
+    } else {
+      setScore((s) => ({ ...s, draws: s.draws + 1 }))
+    }
+    const me = myMark()
+    const celebrate = result && (!me || result === me)
+    scheduleEnd(() => {
+      if (celebrate) {
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
+        vibrate([40, 60, 40])
+      }
+      setEndGameOpacity('opacity-70 blur-sm')
+      setResultVisible(true)
+    }, (combo ? 1500 : 700) + delayMs)
+    // A finished game is not resumed after a reload.
+    clearSavedGame()
+    clock.pause()
+    chess.clock?.stop()
+    setGameDurationMs(clock.elapsed())
+    saveGameStats(result, clock.elapsed(), finalBoard, combo)
   }
 
   function saveGameStats(endResult, durationMs, finalBoard, combo) {
@@ -207,11 +269,9 @@ function App() {
     setLastMove({ mark: turn, cellId: `${boardIndex}-${squareIndex}`, delayMs: pencilDelayMs, startDelayMs: pencilStartMs })
 
     clock.start()
+    chess.clock?.moveMade(turn)
 
     const smallBoardWinner = checkWinnerSmallBoard(newBoard[boardIndex])
-    let gameEnded = false
-    let endResult = null // winning mark, or false for a draw
-    let endCombo = null
 
     if (smallBoardWinner) {
       newBoard[boardIndex] = smallBoardWinner
@@ -225,42 +285,9 @@ function App() {
     }
 
     const mainResult = smallBoardWinner ? findMainWinner(newBoard) : null
-    if (mainResult) {
-      // Mark the game over now (blocks further moves) but delay the modal +
-      // blur so the winning-line animation is seen first.
-      setWinner(mainResult.mark)
-      setWinningLine(mainResult.combo)
-      setScore((s) => ({ ...s, [mainResult.mark]: s[mainResult.mark] + 1 }))
-      gameEnded = true
-      endResult = mainResult.mark
-      endCombo = mainResult.combo
-      const celebrate = gameMode !== GAME_MODES.ONLINE || mainResult.mark === playerSymbol
-      scheduleEnd(() => {
-        if (celebrate) {
-          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
-          vibrate([40, 60, 40])
-        }
-        setEndGameOpacity('opacity-70 blur-sm')
-        setResultVisible(true)
-      }, 1500 + pencilDelayMs)
-    } else if (checkEndGame(newBoard)) {
-      // Draw: no winner and no sub-board left to play (won or full).
-      setWinner(false)
-      setScore((s) => ({ ...s, draws: s.draws + 1 }))
-      gameEnded = true
-      endResult = false
-      scheduleEnd(() => {
-        setEndGameOpacity('opacity-70 blur-sm')
-        setResultVisible(true)
-      }, 700 + pencilDelayMs)
-    }
-    if (gameEnded) {
-      // A finished game is not resumed after a reload.
-      clearSavedGame()
-      clock.pause()
-      setGameDurationMs(clock.elapsed())
-      saveGameStats(endResult, clock.elapsed(), newBoard, endCombo)
-    }
+    // Draw: no winner and no sub-board left to play (won or full).
+    const gameEnded = Boolean(mainResult) || checkEndGame(newBoard)
+    if (gameEnded) finishGame({ result: mainResult ? mainResult.mark : false, finalBoard: newBoard, combo: mainResult?.combo, delayMs: pencilDelayMs })
 
     const newActiveSquares = redirectMove(newBoard, squareIndex, activeSquares)
     const revealMs = reducedMotion ? 0 : pencilBusyUntilRef.current - now
@@ -270,12 +297,14 @@ function App() {
         revealTimersRef.current.delete(timer)
         setActiveSquares(newActiveSquares)
         setDisplayTurn(newTurn)
+        if (!gameEnded) startTurnClock(newTurn)
         if (revealTimersRef.current.size === 0) setBoardLocked(false)
       }, revealMs)
       revealTimersRef.current.add(timer)
     } else {
       setActiveSquares(newActiveSquares)
       setDisplayTurn(newTurn)
+      if (!gameEnded) startTurnClock(newTurn)
     }
 
     if (gameMode !== GAME_MODES.ONLINE && !gameEnded) {
@@ -283,6 +312,8 @@ function App() {
       window.localStorage.setItem('turn', newTurn)
       window.localStorage.setItem('active-squares', JSON.stringify(newActiveSquares))
       window.localStorage.setItem('game-elapsed', String(Math.round(clock.elapsed())))
+      window.localStorage.setItem('game-time-control', gameTimeControlRef.current)
+      if (chess.clock) window.localStorage.setItem('game-clocks', JSON.stringify(chess.clock.snapshot()))
     }
 
     if (gameMode === GAME_MODES.SINGLE && newTurn === TURNS.O && !gameEnded) {
@@ -336,14 +367,19 @@ function App() {
     setTutorialOpen(true)
   }
 
-  // level: AI difficulty (vs AI only).
-  function startGame(mode, level) {
+  // level: AI difficulty (vs AI only); timeKey: time control chosen for this game (remembered).
+  function startGame(mode, level, timeKey) {
     if (level) {
       setDifficulty(level)
       window.localStorage.setItem('difficulty', level)
     }
+    if (timeKey) {
+      setTimeControl(timeKey)
+      window.localStorage.setItem('time-control', timeKey)
+    }
     setGameMode(mode)
     setIsGameModeSelected(true)
+    newGameClock(mode, timeKey ?? timeControl)
     window.localStorage.setItem('game-mode', mode)
     window.localStorage.setItem('is-game-mode-selected', 'true')
   }
@@ -404,6 +440,7 @@ function App() {
         <GameMode
           onStart={startGame}
           guardStart={guardStart}
+          timeControl={timeControl}
           onStartTutorial={startTutorial}
           onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
           onOpenStats={() => setStatsTab('stats')}
@@ -445,7 +482,7 @@ function App() {
                   {displayTurn === playerSymbol ? t('game.yourTurn') : t('game.opponentTurn')}
                 </p>
               )}
-              <GameClock clock={clock} />
+              {!chess.clock && <GameClock clock={clock} />}
               {/* Fixed-height line so the board doesn't move when the hint appears. */}
               <p className={`h-5 text-sm text-yellow-500 transition-opacity duration-300 ${freeChoiceHint ? 'opacity-100' : 'opacity-0'}`} aria-live="polite">
                 {freeChoiceHint ? t('game.playAnywhere') : ''}
@@ -454,7 +491,7 @@ function App() {
             <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
               <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} />
             </div>
-            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} />
+            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} />
             {resultVisible && (
               <WinnerModal
                 winner={winner}
@@ -462,6 +499,7 @@ function App() {
                 playerSymbol={playerSymbol}
                 score={score}
                 durationMs={gameDurationMs}
+                timeout={endReason === 'timeout'}
                 onRematch={handleRematch}
                 onChangeMode={resetGameMode}
                 rematch={online.rematch}

@@ -54,3 +54,14 @@ describe('readGameMode / readDifficulty', () => {
     expect(readDifficulty()).toBe('medium')
   })
 })
+
+describe('timed games', () => {
+  it('restores the time control and the clocks', () => {
+    save({ board: JSON.stringify(emptyBoard()), turn: X, 'game-time-control': '5', 'game-clocks': JSON.stringify({ '✕': 1000, '○': 2000 }) })
+    expect(loadSavedGame()).toMatchObject({ timeControl: '5', clocks: { '✕': 1000, '○': 2000 } })
+  })
+  it('ignores unknown controls and broken clocks', () => {
+    save({ board: JSON.stringify(emptyBoard()), turn: X, 'game-time-control': '99+1', 'game-clocks': '{"✕":-5}' })
+    expect(loadSavedGame()).toMatchObject({ timeControl: 'none', clocks: null })
+  })
+})
