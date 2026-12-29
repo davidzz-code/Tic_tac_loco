@@ -4,6 +4,7 @@ import { UserIcon, CpuIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useI18n } from "../i18n/i18n"
 import { formatClock } from "../chessClock"
+import AvatarArt from "./AvatarArt"
 
 // Timed mode: a player's remaining time (re-renders only itself, ten times a second).
 // Red under ten seconds, pulsing while it runs.
@@ -33,7 +34,9 @@ function Player({ icon: Icon, avatar = null, name = null, mark, active, mirrored
         }`}
       >
         {avatar ? (
-          <span className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-surface-2 text-[22px] sm:text-[26px] leading-none" aria-hidden="true">{avatar}</span>
+          <span className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-surface-2">
+            <AvatarArt avatar={avatar} size={32} className="sm:h-10 sm:w-10" />
+          </span>
         ) : (
           <Icon className="h-7 w-7 sm:h-9 sm:w-9 text-gray-200" />
         )}
@@ -48,7 +51,7 @@ function Player({ icon: Icon, avatar = null, name = null, mark, active, mirrored
 }
 
 // myAvatar: the local player's emoji, shown vs the AI (as ✕) and online (as playerSymbol).
-// Online, both players' names are shown too, and the rival's avatar (opponent: { name, avatar emoji }).
+// Online, both players' names are shown too, and the rival's avatar (opponent: { name, avatar }).
 export default function Turns({ turn, endGameOpacity, gameMode, isAiThinking, score, chessClock = null, myAvatar = null, playerSymbol = null, myName = null, opponent = null }) {
   const { t } = useI18n()
   const isSingle = gameMode === GAME_MODES.SINGLE

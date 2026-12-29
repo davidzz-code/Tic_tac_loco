@@ -6,7 +6,8 @@ import { useI18n } from "../i18n/i18n"
 import LanguageToggle from "./LanguageToggle"
 import { loadStats } from "../stats"
 import { ACHIEVEMENTS, loadUnlocked, totalPlayed } from "../achievements"
-import { loadProfile, saveProfile, avatarById, cleanName, suggestName, NAME_MAX } from "../profile"
+import { loadProfile, saveProfile, cleanName, suggestName, NAME_MAX } from "../profile"
+import AvatarArt from "./AvatarArt"
 import ProfileSheet from "./ProfileSheet"
 
 const DIFFICULTY_ORDER = [DIFFICULTY.EASY, DIFFICULTY.MEDIUM, DIFFICULTY.HARD]
@@ -66,10 +67,10 @@ function MeshBackground() {
   )
 }
 
-function Avatar({ id, className }) {
+function Avatar({ avatar, size, className }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-surface border-2 border-yellow-500 leading-none ${className}`} aria-hidden="true">
-      {avatarById(id).emoji}
+    <span className={`flex shrink-0 items-center justify-center rounded-full bg-surface border-2 border-yellow-500 ${className}`}>
+      <AvatarArt avatar={avatar} size={size} />
     </span>
   )
 }
@@ -104,7 +105,7 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
 
   // Picking a mode accepts the profile as it is (the suggested name is fine).
   function pickMode(action) {
-    if (!profile.confirmed) updateProfile({ confirmed: true, name: cleanName(profile.name) || suggestName(profile.avatar, lang) })
+    if (!profile.confirmed) updateProfile({ confirmed: true, name: cleanName(profile.name) || suggestName(lang) })
     guardStart(action)
   }
 
@@ -200,7 +201,7 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
                   <div className="flex flex-col gap-2.5 pb-1">
                     <div className="flex items-center gap-3.5">
                       <button type="button" className="relative" aria-label={t('profile.changeAvatar')} onClick={() => setEditingProfile(true)}>
-                        <Avatar id={profile.avatar} className="h-16 w-16 text-[34px]" />
+                        <Avatar avatar={profile.avatar} size={54} className="h-16 w-16" />
                         <span className="absolute -right-1 -bottom-1 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-yellow-500 border-2 border-surface-2 text-[#1a1a1a]">
                           <PencilIcon className="h-3.5 w-3.5" />
                         </span>
@@ -226,7 +227,7 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
                     aria-label={`${t('profile.edit')}: ${profile.name}`}
                     className="-mx-1 -mt-1 px-1 pb-3 flex items-center gap-3 text-left border-b border-white/[0.12] rounded-t-xl"
                   >
-                    <Avatar id={profile.avatar} className="h-[42px] w-[42px] text-[22px]" />
+                    <Avatar avatar={profile.avatar} size={36} className="h-[42px] w-[42px]" />
                     <span className="flex-1 min-w-0">
                       <span className="block truncate text-base font-bold text-white">{profile.name}</span>
                       <span className="flex items-center gap-2.5 text-[13px] text-gray-300 tabular-nums">

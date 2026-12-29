@@ -27,7 +27,8 @@ import { useOnlineRoom } from './hooks/useOnlineRoom'
 import { useChessClock } from './hooks/useChessClock'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove, createEmptyBoard, createActiveSquares, replayMoves } from './board'
 import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty, readTimeControl } from './savedGame'
-import { loadProfile, avatarById } from './profile'
+import { loadProfile } from './profile'
+import { toAvatar } from './avatar'
 
 function App() {
   const { t } = useI18n()
@@ -525,7 +526,7 @@ function App() {
             <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
               <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} reservedHeight={gameMode === GAME_MODES.ONLINE ? '16rem' : undefined} />
             </div>
-            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={avatarById(loadProfile().avatar).emoji} playerSymbol={playerSymbol} myName={loadProfile().name} opponent={online.opponent && { name: online.opponent.name, avatar: online.opponent.avatar ? avatarById(online.opponent.avatar).emoji : null }} />
+            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={loadProfile().avatar} playerSymbol={playerSymbol} myName={loadProfile().name} opponent={online.opponent && { name: online.opponent.name, avatar: online.opponent.avatar ? toAvatar(online.opponent.avatar) : null }} />
             {resultVisible && (
               <WinnerModal
                 winner={winner}
