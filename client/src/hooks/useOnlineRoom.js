@@ -175,12 +175,16 @@ export function useOnlineRoom(enabled, callbacks) {
       stopGiveUp()
       // Leaving the online screen on purpose frees the room at once (a reload keeps the session).
       // StrictMode's dev-only remount happens before the socket connects, so it keeps it too.
+      socketRef.current = null
+      socket.removeAllListeners()
       if (joined || socket.connected) {
         clearSession()
-        socket.emit('leaveRoom')
+        // Close once the server has the message (or after a moment): closing at once can overtake
+        // it, and the server would take it for a dropped connection and keep the seat.
+        socket.timeout(1500).emit('leaveRoom', () => socket.disconnect())
+      } else {
+        socket.disconnect()
       }
-      socket.disconnect()
-      socketRef.current = null
     }
   }, [enabled])
 

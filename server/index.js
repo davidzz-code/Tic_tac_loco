@@ -27,6 +27,19 @@ const GUEST_SYMBOL = '○'
 const ROOM_CODE = /^[A-Z0-9]{3,8}$/
 const PLAYER_ID = /^[A-Za-z0-9-]{8,64}$/
 const AVATAR_ID = /^[a-z]{1,12}$/
+// Avatars made of parts: { color: '#rrggbb', ears, eyes, mouth, top, extra } (the client knows the options).
+const AVATAR_PARTS = ['ears', 'eyes', 'mouth', 'top', 'extra']
+const COLOR = /^#[0-9a-f]{6}$/i
+
+// Keeps only well-formed fields; old clients still send an animal id (a string).
+function cleanAvatar(value) {
+  if (typeof value === 'string') return AVATAR_ID.test(value) ? value : null
+  if (!value || typeof value !== 'object') return null
+  const avatar = {}
+  if (COLOR.test(value.color ?? '')) avatar.color = value.color
+  for (const part of AVATAR_PARTS) if (AVATAR_ID.test(value[part] ?? '')) avatar[part] = value[part]
+  return Object.keys(avatar).length ? avatar : null
+}
 const NAME_MAX = 16
 // How long a dropped player's seat is kept during a match before the room closes.
 const RECONNECT_GRACE_MS = Number(process.env.RECONNECT_GRACE_MS ?? 60_000)
@@ -43,7 +56,7 @@ const isIndex = (n) => Number.isInteger(n) && n >= 0 && n <= 8
 function parseEntry(payload) {
   const data = typeof payload === 'string' ? { roomId: payload } : payload ?? {}
   const name = String(data.profile?.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
-  const avatar = AVATAR_ID.test(data.profile?.avatar ?? '') ? data.profile.avatar : null
+  const avatar = cleanAvatar(data.profile?.avatar)
   return {
     roomId: typeof data.roomId === 'string' ? data.roomId : '',
     pid: typeof data.pid === 'string' && PLAYER_ID.test(data.pid) ? data.pid : null,
@@ -201,7 +214,11 @@ io.on('connection', (socket) => {
     }
   })
 
-  socket.on('leaveRoom', () => leaveRoom(socket))
+  // ack: lets the client close its connection only after the room is freed.
+  socket.on('leaveRoom', (ack) => {
+    leaveRoom(socket)
+    if (typeof ack === 'function') ack()
+  })
   socket.on('disconnect', () => dropConnection(socket))
 })
 
