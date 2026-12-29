@@ -53,6 +53,8 @@ function won(game, mode) {
 }
 
 export function isMet(achievement, ctx) {
+  // A game decided off the board (opponent abandoned) only counts towards totals, not how it was played.
+  if (ctx.game?.offBoard && !achievement.progress) return achievement.fromStats?.(ctx.stats) ?? false
   if (achievement.progress) {
     const [current, goal] = achievement.progress(ctx)
     return current >= goal

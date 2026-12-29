@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { TURNS } from './constants'
-import { checkWinnerSmallBoard, findMainWinner, checkEndGame, isPlayable, redirectMove } from './board'
+import { checkWinnerSmallBoard, findMainWinner, checkEndGame, isPlayable, redirectMove, replayMoves } from './board'
 
 const X = TURNS.X
 const O = TURNS.O
@@ -68,5 +68,38 @@ describe('checkEndGame', () => {
   it('is not over while a sub-board has a free cell', () => {
     const board = [X, O, X, O, [...FULL_NO_WINNER], X, O, X, empty()]
     expect(checkEndGame(board)).toBe(false)
+  })
+})
+
+
+describe('replayMoves', () => {
+  it('rebuilds turn, board and where the next move must go', () => {
+    const r = replayMoves([[4, 4], [4, 0], [0, 8]])
+    expect(r.board[4][4]).toBe('✕')
+    expect(r.board[4][0]).toBe('○')
+    expect(r.board[0][8]).toBe('✕')
+    expect(r.turn).toBe('○')
+    expect(r.activeSquares.map((s) => s.disableClick)).toEqual([true, true, true, true, true, true, true, true, false])
+    expect(r.last).toMatchObject({ mark: '✕', boardIndex: 0, squareIndex: 8 })
+  })
+
+  it('plays a whole legal game to its end, collapsing won sub-boards', () => {
+    // Always take the first legal cell; replaying the moves must never stop early.
+    const moves = []
+    let state = replayMoves(moves)
+    while (state.winner === null && moves.length < 81) {
+      const boardIndex = state.activeSquares.findIndex((s, i) => !s.disableClick && Array.isArray(state.board[i]) && state.board[i].includes(null))
+      moves.push([boardIndex, state.board[boardIndex].indexOf(null)])
+      state = replayMoves(moves)
+      expect(state.last).toMatchObject({ boardIndex, squareIndex: moves.at(-1)[1] })
+    }
+    expect(state.winner).not.toBe(null)
+    expect(state.board.some((b) => typeof b === 'string')).toBe(true)
+  })
+
+  it('stops at an illegal move', () => {
+    const r = replayMoves([[4, 4], [0, 0]]) // ○ must play in sub-board 4
+    expect(r.board[0][0]).toBe(null)
+    expect(r.turn).toBe('○')
   })
 })

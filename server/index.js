@@ -25,30 +25,40 @@ const io = new Server(server, {
 const HOST_SYMBOL = '✕'
 const GUEST_SYMBOL = '○'
 const ROOM_CODE = /^[A-Z0-9]{3,8}$/
+const PLAYER_ID = /^[A-Za-z0-9-]{8,64}$/
+const AVATAR_ID = /^[a-z]{1,12}$/
+const NAME_MAX = 16
+// How long a dropped player's seat is kept during a match before the room closes.
+const RECONNECT_GRACE_MS = Number(process.env.RECONNECT_GRACE_MS ?? 60_000)
 
-// roomId -> { players: [{ id, symbol }], turn, rematch: Set<socketId> }
-// The server owns whose turn it is, so a client can't play out of turn.
+// roomId -> { players: [{ id, pid, symbol, profile, timer }], turn, moves: [[board, square]], startedAt, rematch: Set<pid|socketId> }
+// The server owns whose turn it is (so a client can't play out of turn) and keeps the
+// moves, so a player who drops can come back and rebuild the board.
+// id is the current socket (null while disconnected); pid is the client's stable player id.
 const rooms = new Map()
 
 const isIndex = (n) => Number.isInteger(n) && n >= 0 && n <= 8
 
-function roomOf(socket) {
-  const roomId = socket.data.roomId
-  return roomId ? rooms.get(roomId) : undefined
+// createRoom / joinRoom accept { roomId, pid, profile } or, from older clients, the bare code.
+function parseEntry(payload) {
+  const data = typeof payload === 'string' ? { roomId: payload } : payload ?? {}
+  const name = String(data.profile?.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
+  const avatar = AVATAR_ID.test(data.profile?.avatar ?? '') ? data.profile.avatar : null
+  return {
+    roomId: typeof data.roomId === 'string' ? data.roomId : '',
+    pid: typeof data.pid === 'string' && PLAYER_ID.test(data.pid) ? data.pid : null,
+    profile: { name, avatar },
+  }
 }
 
-// Leaving (or disconnecting) ends the match for both: the room is closed and
-// the opponent is told, so nobody can rejoin into a half-played game.
-function leaveRoom(socket) {
-  const roomId = socket.data.roomId
-  if (!roomId) return
-  const room = rooms.get(roomId)
-  socket.leave(roomId)
-  socket.data.roomId = null
-  if (!room) return
+const seatKey = (player) => player.pid ?? player.id
+const publicPlayers = (room) => room.players.map(({ symbol, profile }) => ({ symbol, ...profile }))
+
+function closeRoom(roomId, room, exceptSocketId) {
   rooms.delete(roomId)
   for (const player of room.players) {
-    if (player.id === socket.id) continue
+    clearTimeout(player.timer)
+    if (!player.id || player.id === exceptSocketId) continue
     const other = io.sockets.sockets.get(player.id)
     other?.emit('opponentLeft')
     other?.leave(roomId)
@@ -56,9 +66,40 @@ function leaveRoom(socket) {
   }
 }
 
+function roomOf(socket) {
+  const roomId = socket.data.roomId
+  return roomId ? rooms.get(roomId) : undefined
+}
+
+// Leaving on purpose ends the match for both: the room is closed and the opponent is told.
+function leaveRoom(socket) {
+  const roomId = socket.data.roomId
+  if (!roomId) return
+  const room = rooms.get(roomId)
+  socket.leave(roomId)
+  socket.data.roomId = null
+  if (room) closeRoom(roomId, room, socket.id)
+}
+
+// A dropped connection mid-match keeps the seat for a while (the opponent is told);
+// a room still waiting for its second player just closes.
+function dropConnection(socket) {
+  const roomId = socket.data.roomId
+  const room = roomId && rooms.get(roomId)
+  const player = room?.players.find((p) => p.id === socket.id)
+  if (!room || !player || room.players.length < 2 || !player.pid) return leaveRoom(socket)
+  player.id = null
+  socket.data.roomId = null
+  socket.to(roomId).emit('opponentDisconnected')
+  player.timer = setTimeout(() => {
+    if (rooms.get(roomId) === room) closeRoom(roomId, room)
+  }, RECONNECT_GRACE_MS)
+}
+
 io.on('connection', (socket) => {
-  socket.on('createRoom', (roomId) => {
-    if (typeof roomId !== 'string' || !ROOM_CODE.test(roomId)) {
+  socket.on('createRoom', (payload) => {
+    const { roomId, pid, profile } = parseEntry(payload)
+    if (!ROOM_CODE.test(roomId)) {
       socket.emit('roomError', { code: 'invalid', message: 'Código de sala no válido.' })
       return
     }
@@ -67,14 +108,15 @@ io.on('connection', (socket) => {
       socket.emit('roomError', { code: 'exists', message: 'Esa sala ya existe, prueba otra.' })
       return
     }
-    rooms.set(roomId, { players: [{ id: socket.id, symbol: HOST_SYMBOL }], turn: HOST_SYMBOL, rematch: new Set() })
+    rooms.set(roomId, { players: [{ id: socket.id, pid, symbol: HOST_SYMBOL, profile, timer: null }], turn: HOST_SYMBOL, moves: [], startedAt: null, rematch: new Set() })
     socket.join(roomId)
     socket.data.roomId = roomId
     socket.emit('roomCreated', { roomId, symbol: HOST_SYMBOL })
   })
 
-  socket.on('joinRoom', (roomId) => {
-    if (typeof roomId !== 'string' || !ROOM_CODE.test(roomId)) {
+  socket.on('joinRoom', (payload) => {
+    const { roomId, pid, profile } = parseEntry(payload)
+    if (!ROOM_CODE.test(roomId)) {
       socket.emit('roomError', { code: 'not_found', message: 'La sala no existe.' })
       return
     }
@@ -89,11 +131,43 @@ io.on('connection', (socket) => {
       return
     }
     leaveRoom(socket)
-    room.players.push({ id: socket.id, symbol: GUEST_SYMBOL })
+    room.players.push({ id: socket.id, pid, symbol: GUEST_SYMBOL, profile, timer: null })
     socket.join(roomId)
     socket.data.roomId = roomId
     socket.emit('roomJoined', { roomId, symbol: GUEST_SYMBOL })
-    io.to(roomId).emit('startGame')
+    io.to(roomId).emit('startGame', { players: publicPlayers(room) })
+  })
+
+  // Back after a dropped connection (or a reload): retake the seat and get the moves so far.
+  socket.on('rejoinRoom', (payload) => {
+    const { roomId, pid } = parseEntry(payload)
+    const room = rooms.get(roomId)
+    const player = pid && room?.players.find((p) => p.pid === pid)
+    if (!room || !player || room.players.length < 2) {
+      socket.emit('rejoinFailed')
+      return
+    }
+    leaveRoom(socket)
+    clearTimeout(player.timer)
+    player.timer = null
+    const previous = player.id && io.sockets.sockets.get(player.id)
+    if (previous && previous.id !== socket.id) {
+      previous.leave(roomId)
+      previous.data.roomId = null
+    }
+    player.id = socket.id
+    socket.join(roomId)
+    socket.data.roomId = roomId
+    socket.emit('resume', {
+      roomId,
+      symbol: player.symbol,
+      moves: room.moves,
+      // The game stopwatch starts with the first move.
+      elapsedMs: room.startedAt ? Date.now() - room.startedAt : 0,
+      players: publicPlayers(room),
+      rematch: room.rematch.has(seatKey(player)) ? 'me' : room.rematch.size ? 'opponent' : null,
+    })
+    socket.to(roomId).emit('opponentReconnected')
   })
 
   // Only a member of a full room, on their turn, with valid indices, can move.
@@ -104,6 +178,8 @@ io.on('connection', (socket) => {
     if (!room || room.players.length < 2 || !player || player.symbol !== room.turn) return
     if (!isIndex(boardIndex) || !isIndex(squareIndex)) return
     room.turn = room.turn === HOST_SYMBOL ? GUEST_SYMBOL : HOST_SYMBOL
+    room.moves.push([boardIndex, squareIndex])
+    room.startedAt ??= Date.now()
     room.rematch.clear()
     socket.to(socket.data.roomId).emit('opponentMove', { boardIndex, squareIndex })
   })
@@ -111,11 +187,14 @@ io.on('connection', (socket) => {
   // A rematch starts when both players have asked for it.
   socket.on('rematchRequest', () => {
     const room = roomOf(socket)
-    if (!room || room.players.length < 2) return
-    room.rematch.add(socket.id)
+    const player = room?.players.find((p) => p.id === socket.id)
+    if (!room || room.players.length < 2 || !player) return
+    room.rematch.add(seatKey(player))
     if (room.rematch.size === room.players.length) {
       room.rematch.clear()
       room.turn = HOST_SYMBOL
+      room.moves = []
+      room.startedAt = null
       io.to(socket.data.roomId).emit('rematchStart')
     } else {
       socket.to(socket.data.roomId).emit('opponentWantsRematch')
@@ -123,7 +202,7 @@ io.on('connection', (socket) => {
   })
 
   socket.on('leaveRoom', () => leaveRoom(socket))
-  socket.on('disconnect', () => leaveRoom(socket))
+  socket.on('disconnect', () => dropConnection(socket))
 })
 
 server.listen(port, () => {

@@ -13,8 +13,8 @@ export function createStopwatch(initialMs = 0) {
       accumulated += performance.now() - startedAt
       startedAt = null
     },
-    reset() {
-      accumulated = 0
+    reset(toMs = 0) {
+      accumulated = toMs
       startedAt = null
     },
     elapsed() {

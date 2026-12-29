@@ -72,3 +72,16 @@ export function saveProfile(profile) {
   window.localStorage.setItem(KEY, JSON.stringify(clean))
   return clean
 }
+
+// Stable anonymous id for this device: lets the server give a dropped player their seat back
+// (and could later let an account adopt this profile).
+const PLAYER_ID_KEY = 'player-id'
+
+export function getPlayerId() {
+  let id = window.localStorage.getItem(PLAYER_ID_KEY)
+  if (!id || !/^[A-Za-z0-9-]{8,64}$/.test(id)) {
+    id = globalThis.crypto?.randomUUID?.() ?? `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+    window.localStorage.setItem(PLAYER_ID_KEY, id)
+  }
+  return id
+}

@@ -34,3 +34,14 @@ describe('profile', () => {
     expect(loadProfile()).toEqual({ name: 'Pulpo Veloz', avatar: 'octopus', confirmed: true })
   })
 })
+
+describe('player id', () => {
+  beforeEach(() => window.localStorage.clear())
+
+  it('is created once and then kept', async () => {
+    const { getPlayerId } = await import('./profile')
+    const id = getPlayerId()
+    expect(id).toMatch(/^[A-Za-z0-9-]{8,64}$/)
+    expect(getPlayerId()).toBe(id)
+  })
+})

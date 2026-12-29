@@ -25,18 +25,9 @@ import { useGameClock } from './hooks/useGameClock'
 import { useAiPlayer } from './hooks/useAiPlayer'
 import { useOnlineRoom } from './hooks/useOnlineRoom'
 import { useChessClock } from './hooks/useChessClock'
-import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove } from './board'
+import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove, createEmptyBoard, createActiveSquares, replayMoves } from './board'
 import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty, readTimeControl } from './savedGame'
 import { loadProfile, avatarById } from './profile'
-
-const createEmptyBoard = () => Array.from({ length: 9 }, () => Array(9).fill(null))
-
-const createActiveSquares = () =>
-  Array.from({ length: 9 }, () => ({
-    opacity: 'opacity-100',
-    disableClick: false,
-    hover: 'hover:cursor-pointer',
-  }))
 
 function App() {
   const { t } = useI18n()
@@ -115,7 +106,8 @@ function App() {
     onStart: resetLocal,
     onRematchStart: resetLocal,
     onOpponentMove: (boardIndex, squareIndex) => updateBoard(boardIndex, squareIndex, true),
-    onMatchEnd: () => clock.pause(),
+    onResume: resumeFromMoves,
+    onMatchEnd: handleOnlineMatchEnd,
   })
   const { playerSymbol } = online
 
@@ -197,6 +189,40 @@ function App() {
   }
 
   // result: winning mark, or false for a draw. delayMs lets the last mark finish drawing first.
+  // Online, after a reload: rebuild the match from the server's moves (no sounds, no stats).
+  function resumeFromMoves(moves, elapsedMs = 0) {
+    resetLocal()
+    clock.reset(elapsedMs)
+    const game = replayMoves(moves)
+    setBoard(game.board)
+    setActiveSquares(game.activeSquares)
+    setTurn(game.turn)
+    setDisplayTurn(game.turn)
+    if (game.last) {
+      const { mark, boardIndex, squareIndex, wonSubBoard } = game.last
+      setLastMove({ mark, cellId: wonSubBoard ? `${boardIndex}-big` : `${boardIndex}-${squareIndex}`, delayMs: 0, startDelayMs: 0 })
+    }
+    if (game.winner === null) {
+      if (moves.length > 0) clock.start()
+      return
+    }
+    setWinner(game.winner)
+    setWinningLine(game.combo)
+    setEndGameOpacity('opacity-70 blur-sm')
+    setResultVisible(true)
+  }
+
+  // Online, the match ended without a result on the board. Once the game has started, leaving counts:
+  // the opponent leaving (or never coming back) is a win, losing our own connection is a loss.
+  // With no move played yet it is just called off.
+  function handleOnlineMatchEnd(reason) {
+    clock.pause()
+    const started = board.some((sub) => (typeof sub === 'string' ? true : sub.some(Boolean)))
+    if (winner !== null || !started || !playerSymbol) return
+    const rival = playerSymbol === TURNS.X ? TURNS.O : TURNS.X
+    finishGame({ result: reason === 'left' ? playerSymbol : rival, finalBoard: board, reason: reason === 'left' ? 'forfeit' : 'disconnected' })
+  }
+
   function finishGame({ result, finalBoard, combo = null, delayMs = 0, reason = null }) {
     // Mark the game over now (blocks further moves) but delay the modal + blur so the
     // winning line (or the last mark) is seen first.
@@ -223,19 +249,20 @@ function App() {
     clock.pause()
     chess.clock?.stop()
     setGameDurationMs(clock.elapsed())
-    saveGameStats(result, clock.elapsed(), finalBoard, combo)
+    saveGameStats(result, clock.elapsed(), finalBoard, combo, reason === 'forfeit' || reason === 'disconnected')
   }
 
-  function saveGameStats(endResult, durationMs, finalBoard, combo) {
+  // offBoard: an online game decided by abandonment / lost connection, not on the board.
+  function saveGameStats(endResult, durationMs, finalBoard, combo, offBoard = false) {
     const me = myMark()
     const mode = gameMode === GAME_MODES.SINGLE ? 'ai' : gameMode === GAME_MODES.ONLINE ? 'online' : 'local'
     const outcome = !me
       ? (endResult === TURNS.X ? 'x' : endResult === TURNS.O ? 'o' : 'draw')
       : (endResult === false ? 'draw' : endResult === me ? 'win' : 'loss')
-    const stats = recordGame({ mode, difficulty, outcome, durationMs })
+    const stats = recordGame({ mode, difficulty, outcome, durationMs, offBoard })
     const rival = me === TURNS.X ? TURNS.O : TURNS.X
     const game = {
-      mode, difficulty, outcome, durationMs, combo,
+      mode, difficulty, outcome, durationMs, combo, offBoard,
       mySubBoards: me ? countSubBoards(finalBoard, me) : 0,
       rivalSubBoards: me ? countSubBoards(finalBoard, rival) : 0,
       maxDeficit: maxDeficitRef.current,
@@ -408,9 +435,13 @@ function App() {
     if (boardHasMoves) {
       setConfirm({
         title: t('confirm.exitTitle'),
-        message: gameMode === GAME_MODES.ONLINE ? t('confirm.exitMsgOnline') : t('confirm.exitMsgLocal'),
+        message: gameMode === GAME_MODES.ONLINE ? t(winner === null ? 'confirm.exitMsgOnline' : 'confirm.exitMsgOnlineEnded') : t('confirm.exitMsgLocal'),
         confirmLabel: t('confirm.exitConfirm'),
-        onConfirm: resetGameMode,
+        onConfirm: () => {
+          // Leaving an online match in progress counts as a loss.
+          if (gameMode === GAME_MODES.ONLINE && winner === null && playerSymbol) saveGameStats(playerSymbol === TURNS.X ? TURNS.O : TURNS.X, clock.elapsed(), board, null, true)
+          resetGameMode()
+        },
       })
     } else {
       resetGameMode()
@@ -470,13 +501,16 @@ function App() {
             settings={settings}
           />
           {/* Spread over the screen: clock on top, board in the middle, players row at the bottom. */}
-          <section className="flex-1 min-h-0 w-full flex flex-col items-center justify-between pb-3 md:pb-6">
-            <div className={`flex flex-col items-center gap-1 pt-1 ${endGameOpacity}`}>
-              {gameMode === GAME_MODES.ONLINE && online.status === 'ended' && (
-                <div className="px-4 py-2 bg-red-500/20 border border-red-500 text-red-300 rounded-md text-sm">
-                  {t(online.endReason === 'lost' ? 'online.connectionLost' : 'online.opponentLeft')}
+          <section className="relative flex-1 min-h-0 w-full flex flex-col items-center justify-between pb-3 md:pb-6">
+            {/* Online notices float over the top of the screen, so the board never moves. */}
+            {gameMode === GAME_MODES.ONLINE && (online.status === 'ended' || online.status === 'reconnecting' || (online.status === 'playing' && online.opponentAway)) && (
+              <div className="pointer-events-none absolute inset-x-0 top-1 z-20 flex justify-center px-4" role="status">
+                <div className={`pointer-events-none max-w-sm px-4 py-2 rounded-xl text-sm text-center shadow-modal backdrop-blur ${online.status === 'ended' ? 'bg-red-950/85 border border-red-500/70 text-red-200' : 'bg-[#2b2410]/90 border border-yellow-500/60 text-yellow-100'}`}>
+                  {t(online.status === 'ended' ? (online.endReason === 'lost' ? 'online.connectionLost' : 'online.opponentLeft') : online.status === 'reconnecting' ? 'online.reconnecting' : 'online.opponentAway')}
                 </div>
-              )}
+              </div>
+            )}
+            <div className={`flex flex-col items-center gap-1 pt-1 ${endGameOpacity}`}>
               {gameMode === GAME_MODES.ONLINE && online.status === 'playing' && !winner && (
                 <p className={`text-sm font-semibold ${displayTurn === playerSymbol ? 'text-green-400' : 'text-gray-400'}`}>
                   {displayTurn === playerSymbol ? t('game.yourTurn') : t('game.opponentTurn')}
@@ -489,9 +523,9 @@ function App() {
               </p>
             </div>
             <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
-              <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} />
+              <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} reservedHeight={gameMode === GAME_MODES.ONLINE ? '16rem' : undefined} />
             </div>
-            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={avatarById(loadProfile().avatar).emoji} playerSymbol={playerSymbol} />
+            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={avatarById(loadProfile().avatar).emoji} playerSymbol={playerSymbol} myName={loadProfile().name} opponent={online.opponent && { name: online.opponent.name, avatar: online.opponent.avatar ? avatarById(online.opponent.avatar).emoji : null }} />
             {resultVisible && (
               <WinnerModal
                 winner={winner}
@@ -499,7 +533,7 @@ function App() {
                 playerSymbol={playerSymbol}
                 score={score}
                 durationMs={gameDurationMs}
-                timeout={endReason === 'timeout'}
+                endReason={endReason}
                 onRematch={handleRematch}
                 onChangeMode={resetGameMode}
                 rematch={online.rematch}
