@@ -26,3 +26,17 @@ describe('achievements', () => {
     expect(Object.keys(loadUnlocked())).toEqual(expect.arrayContaining(ids))
   })
 })
+
+describe('off-board games', () => {
+  it('only unlock achievements based on totals', async () => {
+    const { isMet, ACHIEVEMENTS } = await import('./achievements')
+    const { emptyStats } = await import('./stats')
+    const stats = emptyStats()
+    Object.assign(stats.online, { played: 1, wins: 1 })
+    const game = { mode: 'online', outcome: 'win', durationMs: 5000, rivalSubBoards: 0, mySubBoards: 0, maxDeficit: 0, offBoard: true }
+    const met = ACHIEVEMENTS.filter((a) => !a.progress && isMet(a, { stats, game })).map((a) => a.id)
+    expect(met).toContain('online_win')
+    expect(met).not.toContain('lightning')
+    expect(met).not.toContain('flawless')
+  })
+})

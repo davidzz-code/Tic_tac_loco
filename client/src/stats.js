@@ -58,13 +58,14 @@ function applyOutcome(record, outcome, durationMs) {
 }
 
 // mode: 'ai' | 'local' | 'online'. Returns the updated stats.
-export function recordGame({ mode, difficulty, outcome, durationMs = 0 }) {
+// offBoard: decided off the board (opponent abandoned / connection lost) — no fastest-win record.
+export function recordGame({ mode, difficulty, outcome, durationMs = 0, offBoard = false }) {
   durationMs = Math.round(durationMs)
   const stats = loadStats()
   if (mode === 'ai') {
-    if (stats.ai[difficulty]) applyOutcome(stats.ai[difficulty], outcome, durationMs)
+    if (stats.ai[difficulty]) applyOutcome(stats.ai[difficulty], outcome, offBoard ? 0 : durationMs)
   }
-  else if (mode === 'online') applyOutcome(stats.online, outcome, durationMs)
+  else if (mode === 'online') applyOutcome(stats.online, outcome, offBoard ? 0 : durationMs)
   else {
     stats.local.played++
     stats.local[outcome === 'x' ? 'xWins' : outcome === 'o' ? 'oWins' : 'draws']++

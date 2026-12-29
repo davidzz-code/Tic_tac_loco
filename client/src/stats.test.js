@@ -28,3 +28,11 @@ describe('stats', () => {
     expect(() => recordGame({ mode: 'ai', difficulty: 'impossible', outcome: 'win' })).not.toThrow()
   })
 })
+
+describe('off-board results', () => {
+  it('count as a win but never as the fastest win', () => {
+    window.localStorage.clear()
+    const stats = recordGame({ mode: 'online', outcome: 'win', durationMs: 5000, offBoard: true })
+    expect(stats.online).toMatchObject({ played: 1, wins: 1, fastestWinMs: null })
+  })
+})

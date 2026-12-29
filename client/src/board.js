@@ -1,4 +1,13 @@
-import { WINNER_COMBOS } from "./constants";
+import { WINNER_COMBOS, TURNS } from "./constants";
+
+export const createEmptyBoard = () => Array.from({ length: 9 }, () => Array(9).fill(null))
+
+export const createActiveSquares = () =>
+  Array.from({ length: 9 }, () => ({
+    opacity: 'opacity-100',
+    disableClick: false,
+    hover: 'hover:cursor-pointer',
+  }))
 
 export function checkWinnerSmallBoard(boardToCheck) {
   for (const combo of WINNER_COMBOS) {
@@ -64,4 +73,32 @@ export function redirectMove(newBoard, squareIndex, activeSquares) {
     }
     return index === squareIndex ? activeSquaresStyle : disabledSquaresStyle
   })
+}
+
+// Rebuilds a game from its moves ([[board, square], …], ✕ first), as App.updateBoard plays them.
+// Used to resume an online match after a reload. Stops at an illegal move (returns what came before).
+// winner: mark, false (draw) or null; combo: the winning sub-boards; last: the last move played.
+export function replayMoves(moves) {
+  let board = createEmptyBoard()
+  let activeSquares = createActiveSquares()
+  let turn = TURNS.X
+  let winner = null
+  let combo = null
+  let last = null
+  for (const [boardIndex, squareIndex] of moves) {
+    const sub = board[boardIndex]
+    if (winner !== null || !Array.isArray(sub) || sub[squareIndex] !== null || activeSquares[boardIndex].disableClick) break
+    board = [...board]
+    board[boardIndex] = [...sub]
+    board[boardIndex][squareIndex] = turn
+    const subWinner = checkWinnerSmallBoard(board[boardIndex])
+    if (subWinner) board[boardIndex] = subWinner
+    const main = subWinner ? findMainWinner(board) : null
+    if (main) [winner, combo] = [main.mark, main.combo]
+    else if (checkEndGame(board)) winner = false
+    activeSquares = redirectMove(board, squareIndex, activeSquares)
+    last = { mark: turn, boardIndex, squareIndex, wonSubBoard: Boolean(subWinner) }
+    turn = turn === TURNS.X ? TURNS.O : TURNS.X
+  }
+  return { board, activeSquares, turn, winner, combo, last }
 }
