@@ -4,7 +4,7 @@
 // Pages: network first (always fresh when online), cache as fallback.
 // Other same-origin files: cache first, refreshed in the background.
 // Cross-origin requests (the online game server) are left alone.
-const CACHE = 'ttl-v3'
+const CACHE = 'ttl-v4'
 
 const findAssets = (text) =>
   [...text.matchAll(/\/?assets\/[\w.-]+\.(?:js|css|webp|png|svg|woff2?)/g)].map((m) => (m[0].startsWith('/') ? m[0] : `/${m[0]}`))
