@@ -1,19 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Hand-drawn board seen through a fisheye lens: the centre cell bulges into a small board with a ✕. -->
-  <rect width="512" height="512" rx="115" fill="#242424"/>
-  <g transform="rotate(-7 256 256)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="#ca8a04" stroke-width="17">
-      <path d="M184 72 Q118 256 188 440"/>
-      <path d="M328 72 Q396 256 324 440"/>
-      <path d="M72 184 Q256 118 440 188"/>
-      <path d="M74 328 Q256 396 438 324"/>
-    </g>
-    <g stroke="#e5e7eb" stroke-width="7" opacity="0.92">
-      <path d="M226 178 Q200 256 228 334"/>
-      <path d="M287 178 Q312 256 285 334"/>
-      <path d="M178 226 Q256 200 334 228"/>
-      <path d="M178 287 Q256 312 334 285"/>
-    </g>
-    <path d="M235 234 Q257 254 278 279M278 234 Q256 259 235 279" stroke="#ef4444" stroke-width="14"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Same artwork as BrandMark.jsx: ✕ ○ / ○ ✕ with square-ended strokes on black. -->
+  <rect width="120" height="120" rx="27" fill="#000"/>
+  <g fill="none" stroke-width="7.5" stroke-linecap="butt">
+    <path d="M23 23 L53 53 M53 23 L23 53 M67 67 L97 97 M97 67 L67 97" stroke="#ff2d2d"/>
+    <circle cx="82" cy="38" r="15" stroke="#22abff"/>
+    <circle cx="38" cy="82" r="15" stroke="#22abff"/>
   </g>
 </svg>

@@ -7,9 +7,9 @@ export default function BrandMark({ size = 64, className = '' }) {
     <svg width={size} height={size} viewBox="0 0 120 120" className={className} aria-hidden="true">
       <rect x="1.5" y="1.5" width="117" height="117" rx="27" fill="#000" stroke="rgba(255,255,255,0.16)" strokeWidth="3" />
       <g fill="none" strokeWidth="7.5" strokeLinecap="butt">
-        <path d="M13 13 L55 55 M55 13 L13 55 M65 65 L107 107 M107 65 L65 107" stroke={PALETTE.x} />
-        <circle cx="86" cy="34" r="19" stroke={PALETTE.o} />
-        <circle cx="34" cy="86" r="19" stroke={PALETTE.o} />
+        <path d="M23 23 L53 53 M53 23 L23 53 M67 67 L97 97 M97 67 L67 97" stroke={PALETTE.x} />
+        <circle cx="82" cy="38" r="15" stroke={PALETTE.o} />
+        <circle cx="38" cy="82" r="15" stroke={PALETTE.o} />
       </g>
     </svg>
   )
