@@ -1,4 +1,5 @@
 import { toAvatar } from '../avatar'
+import { PALETTE } from '../palette'
 
 // Draws an avatar (see avatar.js) on the hand-drawn head, like the logo's pencil line.
 // viewBox 120×120: the face sits around (60, 64); every part is drawn for that one head.
@@ -81,12 +82,12 @@ function Eyes({ type }) {
         </>
       )
     case 'x':
-      return <path d="M40 52 L52 64 M52 52 L40 64 M68 52 L80 64 M80 52 L68 64" stroke="#ef4444" strokeWidth="4.5" />
+      return <path d="M40 52 L52 64 M52 52 L40 64 M68 52 L80 64 M80 52 L68 64" stroke={PALETTE.x} strokeWidth="4.5" />
     case 'ring':
       return (
         <>
-          <circle cx="46" cy="58" r="6.5" fill="none" stroke="#3b82f6" strokeWidth="4" />
-          <circle cx="74" cy="58" r="6.5" fill="none" stroke="#3b82f6" strokeWidth="4" />
+          <circle cx="46" cy="58" r="6.5" fill="none" stroke={PALETTE.o} strokeWidth="4" />
+          <circle cx="74" cy="58" r="6.5" fill="none" stroke={PALETTE.o} strokeWidth="4" />
         </>
       )
     case 'hash':
@@ -129,7 +130,7 @@ function Mouth({ type }) {
         </>
       )
     case 'ring':
-      return <circle cx="60" cy="84" r="7.5" fill={INK} stroke="#3b82f6" strokeWidth="4" />
+      return <circle cx="60" cy="84" r="7.5" fill={INK} stroke={PALETTE.o} strokeWidth="4" />
     default:
       return <path d="M48 79 Q60 91 72 79" {...line} />
   }
@@ -163,14 +164,14 @@ function Top({ type }) {
         <>
           <path d="M22 48 C22 25 38 12 60 12 C82 12 98 25 98 48 Z" fill="#1f2937" {...outlined} />
           <circle cx="60" cy="12" r="3.5" fill="#1f2937" stroke={INK} strokeWidth="2" />
-          <path d="M55 24 L65 34 M65 24 L55 34" stroke="#ef4444" strokeWidth="3.5" />
+          <path d="M55 24 L65 34 M65 24 L55 34" stroke={PALETTE.x} strokeWidth="3.5" />
           <path d="M16 48 Q60 63 104 48 Q104 43 98 43 Q60 54 22 43 Q16 43 16 48 Z" fill="#111827" {...outlined} />
         </>
       )
     case 'beanie':
       return (
         <>
-          <path d="M22 44 Q24 8 60 8 Q96 8 98 44 Z" fill="#ef4444" {...outlined} />
+          <path d="M22 44 Q24 8 60 8 Q96 8 98 44 Z" fill={PALETTE.x} {...outlined} />
           <rect x="18" y="38" width="84" height="12" rx="6" fill="#f5f5f4" {...outlined} />
           <circle cx="60" cy="8" r="7" fill="#f5f5f4" {...outlined} />
         </>
@@ -179,7 +180,7 @@ function Top({ type }) {
       return (
         <>
           <path d="M34 34 L40 12 L50 26 L60 8 L70 26 L80 12 L86 34 Z" fill="#eab308" stroke="#a16207" strokeWidth="3" />
-          <circle cx="60" cy="25" r="3.5" fill="#ef4444" />
+          <circle cx="60" cy="25" r="3.5" fill={PALETTE.x} />
         </>
       )
     case 'party':

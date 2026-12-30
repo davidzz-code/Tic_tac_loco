@@ -101,7 +101,6 @@ export const translations = {
     'achievement.online_win.name': 'Conquistador online',
     'achievement.online_win.desc': 'Gana una partida online.',
 
-    'menu.subtitle': 'El tres en raya definitivo',
     'menu.singlePlayer': '1 Jugador',
     'menu.singlePlayerSub': 'Contra la IA',
     'menu.twoPlayers': '2 Jugadores',
@@ -351,7 +350,6 @@ export const translations = {
     'achievement.online_win.name': 'Online conqueror',
     'achievement.online_win.desc': 'Win an online game.',
 
-    'menu.subtitle': 'The ultimate tic-tac-toe',
     'menu.singlePlayer': '1 Player',
     'menu.singlePlayerSub': 'Against the AI',
     'menu.twoPlayers': '2 Players',

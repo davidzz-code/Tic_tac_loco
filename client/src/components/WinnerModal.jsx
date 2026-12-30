@@ -55,14 +55,14 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
         {newAchievements.length > 0 && (
           <button
             onClick={onShowAchievements}
-            className="achievement-pop mt-4 w-full rounded-xl border border-yellow-500/40 bg-yellow-500/10 px-3 py-2.5 text-left [@media(hover:hover)]:hover:bg-yellow-500/15 transition-colors"
+            className="achievement-pop mt-4 w-full rounded-xl border border-gold/40 bg-gold/10 px-3 py-2.5 text-left [@media(hover:hover)]:hover:bg-gold/15 transition-colors"
           >
-            <span className="block text-sm font-semibold text-yellow-500">
+            <span className="block text-sm font-semibold text-gold">
               {t(newAchievements.length === 1 ? 'achievements.unlockedOne' : 'achievements.unlockedMany')}
             </span>
             {newAchievements.slice(0, 3).map(({ id, icon: Icon }) => (
               <span key={id} className="mt-1.5 flex items-center gap-2">
-                <Icon className="h-5 w-5 shrink-0 text-yellow-500" />
+                <Icon className="h-5 w-5 shrink-0 text-gold" />
                 <span className="text-sm font-medium text-white">{t(`achievement.${id}.name`)}</span>
               </span>
             ))}
@@ -90,7 +90,7 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
 
         {/* Online: what the other player is doing about a rematch. */}
         {((opponentGone && !REASON_KEY[endReason]) || rematch === 'opponent') && (
-          <p className={`mt-4 text-sm ${opponentGone ? 'text-red-300' : 'text-yellow-500'}`}>
+          <p className={`mt-4 text-sm ${opponentGone ? 'text-red-300' : 'text-gold'}`}>
             {t(opponentGone ? 'result.opponentGone' : 'result.opponentWantsRematch')}
           </p>
         )}
@@ -110,7 +110,7 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
             {t('result.changeMode')}
           </Button>
           <Button variant="ghost" className="self-center mt-1 text-sm font-medium text-gray-400" onClick={onShowStats}>
-            <BarChart3Icon className="h-4 w-4 text-yellow-500" />
+            <BarChart3Icon className="h-4 w-4 text-gold" />
             {t('result.showStats')}
           </Button>
         </footer>

@@ -20,7 +20,7 @@ function SettingRow({ icon: Icon, label, hint, checked, onChange }) {
     >
       <span
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-200 ${
-          checked ? 'bg-yellow-600/20 text-yellow-400' : 'bg-white/5 text-gray-500'
+          checked ? 'bg-gold/20 text-gold' : 'bg-white/5 text-gray-500'
         }`}
       >
         <Icon className="h-[18px] w-[18px]" />
@@ -31,7 +31,7 @@ function SettingRow({ icon: Icon, label, hint, checked, onChange }) {
       </span>
       <span
         className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
-          checked ? 'bg-yellow-600' : 'bg-white/15'
+          checked ? 'bg-gold' : 'bg-white/15'
         }`}
       >
         <span
@@ -104,7 +104,7 @@ export default function SettingsMenu({ soundOn, onSoundChange, hapticsOn, onHapt
           />
           {/* Only on narrow phones, where the header has no room for the language toggle. */}
           <div className="sm:hidden flex items-center gap-3 px-2.5 py-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-yellow-600/20 text-yellow-400">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold/20 text-gold">
               <LanguagesIcon className="h-[18px] w-[18px]" />
             </span>
             <span className="flex-1 text-sm font-medium text-gray-100">{t('settings.language')}</span>

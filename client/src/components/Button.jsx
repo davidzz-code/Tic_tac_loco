@@ -1,7 +1,7 @@
 // Text button with the app's variants. Hover styles only apply on devices that
 // can hover, so they don't stick after a tap on touch screens.
 const VARIANTS = {
-  primary: 'bg-yellow-500 text-[#1a1a1a] [@media(hover:hover)]:hover:bg-yellow-400',
+  primary: 'bg-gold text-[#1a1a1a] [@media(hover:hover)]:hover:bg-gold-light',
   secondary: 'bg-white/[0.06] text-white border border-white/10 [@media(hover:hover)]:hover:bg-white/10',
   ghost: 'bg-transparent text-gray-300 [@media(hover:hover)]:hover:text-white [@media(hover:hover)]:hover:bg-white/5',
   danger: 'bg-red-500/15 text-red-300 border border-red-500/40 [@media(hover:hover)]:hover:bg-red-500/25',

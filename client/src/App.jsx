@@ -505,7 +505,7 @@ function App() {
             {/* Online notices float over the top of the screen, so the board never moves. */}
             {gameMode === GAME_MODES.ONLINE && (online.status === 'ended' || online.status === 'reconnecting' || (online.status === 'playing' && online.opponentAway)) && (
               <div className="pointer-events-none absolute inset-x-0 top-1 z-20 flex justify-center px-4" role="status">
-                <div className={`pointer-events-none max-w-sm px-4 py-2 rounded-xl text-sm text-center shadow-modal backdrop-blur ${online.status === 'ended' ? 'bg-red-950/85 border border-red-500/70 text-red-200' : 'bg-[#2b2410]/90 border border-yellow-500/60 text-yellow-100'}`}>
+                <div className={`pointer-events-none max-w-sm px-4 py-2 rounded-xl text-sm text-center shadow-modal backdrop-blur ${online.status === 'ended' ? 'bg-red-950/85 border border-red-500/70 text-red-200' : 'bg-[#2b2410]/90 border border-gold/60 text-yellow-100'}`}>
                   {t(online.status === 'ended' ? (online.endReason === 'lost' ? 'online.connectionLost' : 'online.opponentLeft') : online.status === 'reconnecting' ? 'online.reconnecting' : 'online.opponentAway')}
                 </div>
               </div>
@@ -518,7 +518,7 @@ function App() {
               )}
               {!chess.clock && <GameClock clock={clock} />}
               {/* Fixed-height line so the board doesn't move when the hint appears. */}
-              <p className={`h-5 text-sm text-yellow-500 transition-opacity duration-300 ${freeChoiceHint ? 'opacity-100' : 'opacity-0'}`} aria-live="polite">
+              <p className={`h-5 text-sm text-gold transition-opacity duration-300 ${freeChoiceHint ? 'opacity-100' : 'opacity-0'}`} aria-live="polite">
                 {freeChoiceHint ? t('game.playAnywhere') : ''}
               </p>
             </div>

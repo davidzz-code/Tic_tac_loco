@@ -1,3 +1,5 @@
+import { PALETTE } from './src/palette.js'
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -5,11 +7,14 @@ export default {
   ],
   theme: {
     extend: {
-      // Design tokens: dark surfaces with a gold accent (yellow-500 for UI, yellow-600 for the board lines).
+      // Design tokens: near-black surfaces, ✕ / ○ player colours and a gold accent (see palette.js).
       colors: {
-        app: '#242424',
-        surface: '#2b2b2b',
-        'surface-2': '#3a3a3a',
+        app: '#141414',
+        surface: '#1c1c1c',
+        'surface-2': '#262626',
+        x: PALETTE.x,
+        o: PALETTE.o,
+        gold: { DEFAULT: PALETTE.gold, light: PALETTE.goldLight },
       },
       boxShadow: {
         modal: '0 20px 50px -12px rgba(0, 0, 0, 0.7)',
