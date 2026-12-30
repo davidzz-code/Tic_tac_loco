@@ -48,7 +48,7 @@ export default function ProfileSheet({ profile, onSave, onClose }) {
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="relative shrink-0 flex h-[124px] w-[124px] items-center justify-center rounded-full bg-[radial-gradient(circle_at_50%_40%,#3a3a3a,#2b2b2b_70%)] border border-white/10">
+          <div className="relative shrink-0 flex h-[124px] w-[124px] items-center justify-center rounded-full bg-[radial-gradient(circle_at_50%_40%,#262626,#1c1c1c_70%)] border border-white/10">
             <AvatarArt avatar={avatar} size={104} />
             <button
               type="button"

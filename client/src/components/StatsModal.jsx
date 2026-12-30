@@ -168,7 +168,7 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={t(tab === 'stats' ? 'stats.title' : 'achievements.title')}
-        className="winner-modal flex flex-col w-full max-w-md h-full max-h-[42rem] p-4 sm:p-5 rounded-2xl bg-[#2b2b2b] border border-white/10 shadow-2xl"
+        className="winner-modal flex flex-col w-full max-w-md h-full max-h-[42rem] p-4 sm:p-5 rounded-2xl bg-surface border border-white/10 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
@@ -178,7 +178,7 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
             {/* Highlight that slides under the selected tab */}
             <span
               aria-hidden="true"
-              className="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#3a3a3a] shadow transition-transform duration-300 ease-out motion-reduce:transition-none"
+              className="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-surface-2 shadow transition-transform duration-300 ease-out motion-reduce:transition-none"
               style={{ transform: `translateX(${tabIndex * 100}%)` }}
             />
             {TABS.map(([id, Icon, label]) => (

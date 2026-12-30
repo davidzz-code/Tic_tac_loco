@@ -40,7 +40,7 @@ export default function RoomManager({ onlineStatus, roomId, message, onCreate, o
 
   return (
     <div className="min-h-full w-full shrink-0 flex flex-col items-center justify-center bg-app text-white px-4 py-8">
-      <h1 className="text-4xl md:text-5xl font-bold mb-8">{t('online.title')}</h1>
+      <h1 className="text-3xl md:text-4xl font-medium uppercase tracking-[5px] mb-8">{t('online.title')}</h1>
 
       {onlineStatus === 'connecting' && (
         <div className="flex flex-col items-center gap-3 text-gray-300">
@@ -57,7 +57,7 @@ export default function RoomManager({ onlineStatus, roomId, message, onCreate, o
             {roomId}
           </div>
           <Button variant="secondary" className="w-full" onClick={shareCode}>
-            {copied ? <CheckIcon className="h-5 w-5 text-green-400" /> : <Share2Icon className="h-5 w-5" />}
+            {copied ? <CheckIcon className="h-5 w-5 text-gold" /> : <Share2Icon className="h-5 w-5" />}
             {t(copied ? 'online.copied' : 'online.share')}
           </Button>
           <p className="flex items-center gap-2 text-gray-400 text-[15px] mt-2">

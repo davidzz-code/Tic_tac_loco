@@ -248,7 +248,7 @@ export default function Tutorial({ onExit, onPlayAi }) {
           <IconButton label={t('game.exitToMenu')} onClick={skip}>
             <ArrowLeftIcon className="h-6 w-6" />
           </IconButton>
-          <h2 className="text-xl sm:text-2xl md:text-3xl font-semibold whitespace-nowrap" style={{ lineHeight: 1 }}>{t('tutorial.title')}</h2>
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-medium uppercase tracking-[4px] whitespace-nowrap" style={{ lineHeight: 1 }}>{t('tutorial.title')}</h2>
         </div>
         {!isDone && (
           <Button variant="secondary" className="rounded-full" onClick={skip}>
@@ -315,7 +315,7 @@ export default function Tutorial({ onExit, onPlayAi }) {
               }
               return (
                 <g key={i} className="anno-fade" style={{ animationDelay: `${delay}ms` }}>
-                  <circle cx={item.cx} cy={item.cy} r={item.r} fill="#242424" {...stroke} />
+                  <circle cx={item.cx} cy={item.cy} r={item.r} fill="#141414" {...stroke} />
                   <line x1={item.cx - item.r * 0.7} y1={item.cy + item.r * 0.7} x2={item.cx + item.r * 0.7} y2={item.cy - item.r * 0.7} {...stroke} />
                 </g>
               )

@@ -17,7 +17,7 @@ export default function Button({ variant = 'secondary', size = 'md', className =
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap transition-colors active:scale-[0.98] motion-reduce:transform-none disabled:opacity-50 disabled:pointer-events-none ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap transition duration-100 active:scale-[0.97] active:brightness-125 motion-reduce:transform-none disabled:opacity-50 disabled:pointer-events-none ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...props}
     />
   )

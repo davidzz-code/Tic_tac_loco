@@ -36,7 +36,7 @@ export default function AchievementsList({ stats }) {
                 }`}
               >
                 <Icon className="h-5 w-5" />
-                {!done && <LockIcon className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#2b2b2b] p-0.5 text-gray-400" />}
+                {!done && <LockIcon className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-surface p-0.5 text-gray-400" />}
               </span>
               <span className="flex-1 min-w-0">
                 <span className={`block text-sm font-medium ${done ? 'text-white' : 'text-gray-300'}`}>{t(`achievement.${id}.name`)}</span>
