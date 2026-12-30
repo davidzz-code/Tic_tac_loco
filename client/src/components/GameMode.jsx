@@ -20,7 +20,7 @@ const TIME_OPTIONS = [
   { key: '10', icon: HourglassIcon, accent: 'neutral' },
 ]
 
-const DIFFICULTY_ACCENT = { [DIFFICULTY.EASY]: 'green', [DIFFICULTY.MEDIUM]: 'gold', [DIFFICULTY.HARD]: 'red' }
+const DIFFICULTY_ACCENT = { [DIFFICULTY.EASY]: 'white', [DIFFICULTY.MEDIUM]: 'gold', [DIFFICULTY.HARD]: 'red' }
 const DIFFICULTY_ICON = { [DIFFICULTY.EASY]: SproutIcon, [DIFFICULTY.MEDIUM]: SwordsIcon, [DIFFICULTY.HARD]: FlameIcon }
 
 // Each mode has its colour, only on the solid icon tile: the cards stay flat and dark.
@@ -28,7 +28,7 @@ const MODE_TILE = {
   red: 'bg-x text-white',
   blue: 'bg-o text-white',
   gold: 'bg-gold text-[#1a1a1a]',
-  green: 'bg-green-500 text-white',
+  white: 'bg-white text-[#1a1a1a]',
   neutral: 'bg-white/[0.12] text-white',
 }
 
@@ -63,7 +63,7 @@ function MeshBackground() {
     <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" aria-hidden="true">
       <defs>
         <pattern id="menu-mesh" width="92" height="92" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
-          <path d="M17.8 17.8 L31.8 31.8 M31.8 17.8 L17.8 31.8" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M17.8 17.8 L31.8 31.8 M31.8 17.8 L17.8 31.8" stroke="#fff" strokeWidth="2.8" strokeLinecap="butt" />
           <circle cx="70.8" cy="70.8" r="5.7" fill="none" stroke="#fff" strokeWidth="2.8" />
         </pattern>
       </defs>

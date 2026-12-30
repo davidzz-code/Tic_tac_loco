@@ -72,7 +72,7 @@ export default function SettingsMenu({ soundOn, onSoundChange, hapticsOn, onHapt
         <SettingsIcon className={`h-6 w-6 transition-transform duration-300 ${open ? 'rotate-90' : ''}`} />
       </IconButton>
       {open && (
-        <div className="settings-pop absolute right-0 top-full mt-3 z-50 w-72 max-w-[calc(100vw-2rem)] p-2 rounded-2xl bg-[#2b2b2b]/95 backdrop-blur-md border border-white/10 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">
+        <div className="settings-pop absolute right-0 top-full mt-3 z-50 w-72 max-w-[calc(100vw-2rem)] p-2 rounded-2xl bg-surface/95 backdrop-blur-md border border-white/10 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">
           <SettingRow
             icon={soundOn ? Volume2Icon : VolumeXIcon}
             label={t('settings.sound')}

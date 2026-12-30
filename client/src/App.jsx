@@ -512,7 +512,7 @@ function App() {
             )}
             <div className={`flex flex-col items-center gap-1 pt-1 ${endGameOpacity}`}>
               {gameMode === GAME_MODES.ONLINE && online.status === 'playing' && !winner && (
-                <p className={`text-sm font-semibold ${displayTurn === playerSymbol ? 'text-green-400' : 'text-gray-400'}`}>
+                <p className={`text-sm font-semibold ${displayTurn === playerSymbol ? 'text-gold' : 'text-gray-400'}`}>
                   {displayTurn === playerSymbol ? t('game.yourTurn') : t('game.opponentTurn')}
                 </p>
               )}
