@@ -501,17 +501,17 @@ export const translations = {
 
 export const tutorialSlides = {
   es: [
-    { emoji: '🎯', title: 'Objetivo', text: 'El jugador que consiga el tres en raya en el tablero grande ganará el juego.', imgSrc: ['/assets/how_to_play_1.webp'] },
-    { emoji: '📍', title: '¿Cómo ganar?', text: 'Los tres en raya pequeños funcionan igual que el juego original', imgSrc: ['/assets/how_to_play_2.webp'] },
-    { emoji: '📍', title: '¿Cómo ganar?', text: 'Cuando ganas un tres en raya pequeño, ese espacio en el tablero se bloquea con tu símbolo', imgSrc: ['/assets/how_to_play_3.webp', '/assets/how_to_play_4.webp'] },
-    { emoji: '⚡', title: 'Regla especial - Turnos', text: 'Tu movimiento decide dónde jugará tu oponente en el siguiente turno', secondText: 'Al colocar tu símbolo en un espacio de un tres en raya pequeño, tu rival deberá jugar en el tres en raya que ocupa esa misma posición dentro del tablero grande.', imgSrc: ['/assets/how_to_play_5.webp', '/assets/how_to_play_6.webp'] },
-    { emoji: '🎲', title: 'Juega donde quieras', text: 'Si tu oponente te envía a jugar en una casilla de tres en raya que ya ha sido ganada, puedes elegir cualquier casilla libre del tablero grande.', imgSrc: ['/assets/how_to_play_7.webp', '/assets/how_to_play_8.webp'] },
+    { title: 'Objetivo', text: 'El jugador que consiga el tres en raya en el tablero grande ganará el juego.', scenes: ['goal'] },
+    { title: '¿Cómo ganar?', text: 'Los tres en raya pequeños funcionan igual que el juego original', scenes: ['small'] },
+    { title: '¿Cómo ganar?', text: 'Cuando ganas un tres en raya pequeño, ese espacio en el tablero se bloquea con tu símbolo', scenes: ['winSmall', 'locked'] },
+    { title: 'Regla especial - Turnos', text: 'Tu movimiento decide dónde jugará tu oponente en el siguiente turno', secondText: 'Al colocar tu símbolo en un espacio de un tres en raya pequeño, tu rival deberá jugar en el tres en raya que ocupa esa misma posición dentro del tablero grande.', scenes: ['sendCentre', 'sendCorner'] },
+    { title: 'Juega donde quieras', text: 'Si tu oponente te envía a jugar en una casilla de tres en raya que ya ha sido ganada, puedes elegir cualquier casilla libre del tablero grande.', scenes: ['sentToWon', 'playAnywhere'] },
   ],
   en: [
-    { emoji: '🎯', title: 'Goal', text: 'The player who gets three-in-a-row on the big board wins the game.', imgSrc: ['/assets/how_to_play_1.webp'] },
-    { emoji: '📍', title: 'How to win?', text: 'The small boards work just like the original tic-tac-toe.', imgSrc: ['/assets/how_to_play_2.webp'] },
-    { emoji: '📍', title: 'How to win?', text: 'When you win a small board, that space on the big board is locked with your symbol.', imgSrc: ['/assets/how_to_play_3.webp', '/assets/how_to_play_4.webp'] },
-    { emoji: '⚡', title: 'Special rule - Turns', text: 'Your move decides where your opponent plays on the next turn', secondText: 'When you place your symbol in a cell of a small board, your opponent must play in the small board at that same position on the big board.', imgSrc: ['/assets/how_to_play_5.webp', '/assets/how_to_play_6.webp'] },
-    { emoji: '🎲', title: 'Play anywhere', text: 'If your opponent sends you to a small board that has already been won, you can choose any free cell on the big board.', imgSrc: ['/assets/how_to_play_7.webp', '/assets/how_to_play_8.webp'] },
+    { title: 'Goal', text: 'The player who gets three-in-a-row on the big board wins the game.', scenes: ['goal'] },
+    { title: 'How to win?', text: 'The small boards work just like the original tic-tac-toe.', scenes: ['small'] },
+    { title: 'How to win?', text: 'When you win a small board, that space on the big board is locked with your symbol.', scenes: ['winSmall', 'locked'] },
+    { title: 'Special rule - Turns', text: 'Your move decides where your opponent plays on the next turn', secondText: 'When you place your symbol in a cell of a small board, your opponent must play in the small board at that same position on the big board.', scenes: ['sendCentre', 'sendCorner'] },
+    { title: 'Play anywhere', text: 'If your opponent sends you to a small board that has already been won, you can choose any free cell on the big board.', scenes: ['sentToWon', 'playAnywhere'] },
   ],
 }

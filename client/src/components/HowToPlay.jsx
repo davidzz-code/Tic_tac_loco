@@ -4,6 +4,8 @@ import { useI18n } from '../i18n/i18n'
 import { tutorialSlides } from '../i18n/translations'
 import Button from './Button'
 import IconButton from './IconButton'
+import RuleBoard from './RuleBoard'
+import { RULE_SCENES } from '../ruleScenes'
 
 const SWIPE_MIN_PX = 50
 
@@ -74,26 +76,19 @@ export default function HowToPlay({ onClose, onStartTutorial }) {
           )}
 
           <div key={currentSlide} className="settings-pop flex flex-col items-center text-center">
-            <div className="flex justify-center items-center gap-2 text-xl mb-3">
-              <span aria-hidden="true">{slide.emoji}</span>
-              <h3 className="font-semibold text-white">{slide.title}</h3>
-            </div>
+            <h3 className="mb-3 text-xl font-semibold text-white">{slide.title}</h3>
             <p className="text-base text-gray-200 leading-relaxed">{slide.text}</p>
             {slide.secondText && <p className="mt-3 text-base text-gray-200 leading-relaxed">{slide.secondText}</p>}
-            {slide.imgSrc.length > 0 && (
-              <div className="mt-5 flex justify-center gap-3 w-full">
-                {slide.imgSrc.map((src, index) => (
-                  <img
-                    key={src}
-                    src={src}
-                    alt={`${slide.title} ${index + 1}`}
-                    width="1378"
-                    height="1460"
-                    className={`${slide.imgSrc.length === 2 ? 'w-[calc(50%-0.375rem)]' : 'w-full max-w-xs'} rounded-xl object-cover`}
-                  />
-                ))}
-              </div>
-            )}
+            <div className="mt-5 flex justify-center gap-3 w-full">
+              {slide.scenes.map((key, index) => (
+                <RuleBoard
+                  key={key}
+                  scene={RULE_SCENES[key]}
+                  label={`${slide.title} ${index + 1}`}
+                  className={slide.scenes.length === 2 ? 'w-[calc(50%-0.375rem)]' : 'w-full max-w-xs'}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
