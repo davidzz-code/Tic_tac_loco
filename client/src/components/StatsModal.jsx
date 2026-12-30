@@ -31,7 +31,7 @@ function Tile({ label, value }) {
 function Section({ icon: Icon, title, children }) {
   return (
     <section className="mt-5">
-      <h3 className="flex items-center gap-2 mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
+      <h3 className="flex items-center gap-2 mb-2 px-1 text-sm font-semibold text-gray-300">
         <Icon className="h-4 w-4 text-yellow-500" />
         {title}
       </h3>

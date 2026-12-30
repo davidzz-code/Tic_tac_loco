@@ -11,12 +11,12 @@ import AvatarArt from "./AvatarArt"
 import ProfileSheet from "./ProfileSheet"
 
 const DIFFICULTY_ORDER = [DIFFICULTY.EASY, DIFFICULTY.MEDIUM, DIFFICULTY.HARD]
-// Time options (see TIME_CONTROLS), shown after choosing 1 or 2 players.
+// Time options (see TIME_CONTROLS), shown after choosing 1 or 2 players. Neutral: the colour carries no meaning here.
 const TIME_OPTIONS = [
-  { key: 'none', icon: InfinityIcon, accent: 'green', hint: 'time.noneHint' },
-  { key: '3', icon: ZapIcon, accent: 'red', hint: 'time.fastHint' },
-  { key: '5', icon: TimerIcon, accent: 'gold', hint: 'time.mediumHint' },
-  { key: '10', icon: HourglassIcon, accent: 'blue', hint: 'time.slowHint' },
+  { key: 'none', icon: InfinityIcon, accent: 'neutral' },
+  { key: '3', icon: ZapIcon, accent: 'neutral' },
+  { key: '5', icon: TimerIcon, accent: 'neutral' },
+  { key: '10', icon: HourglassIcon, accent: 'neutral' },
 ]
 
 const DIFFICULTY_ACCENT = { [DIFFICULTY.EASY]: 'green', [DIFFICULTY.MEDIUM]: 'gold', [DIFFICULTY.HARD]: 'red' }
@@ -28,6 +28,7 @@ const MODE_ACCENT = {
   blue: { tile: 'bg-blue-500 text-white', tint: 'from-blue-500/25 via-blue-500/[0.06] border-blue-500/35' },
   gold: { tile: 'bg-yellow-500 text-[#1a1a1a]', tint: 'from-yellow-500/25 via-yellow-500/[0.06] border-yellow-500/35' },
   green: { tile: 'bg-green-500 text-white', tint: 'from-green-500/25 via-green-500/[0.06] border-green-500/35' },
+  neutral: { tile: 'bg-white/[0.12] text-white', tint: 'from-white/[0.06] via-white/[0.02] border-white/15' },
 }
 
 // A full-width row card: icon tile, title + subtitle, chevron.
@@ -79,7 +80,7 @@ const HEADER_BUTTON = 'flex h-11 w-11 items-center justify-center rounded-[14px]
 
 // onStart(mode, difficulty?, timeControl?) starts a game; guardStart(action) may first offer the guided game.
 // Steps: modes → (1 player) difficulty → time; 2 players go straight to time; online starts directly.
-export default function GameMode({ onStart, guardStart = (action) => action(), timeControl = 'none', onOpenHowToPlay, onOpenStats, onOpenAchievements }) {
+export default function GameMode({ onStart, guardStart = (action) => action(), timeControl = 'none', onOpenHowToPlay, onOpenStats }) {
   const { t, lang } = useI18n()
   const [step, setStep] = useState('modes') // 'modes' | 'difficulty' | 'time'
   const [pending, setPending] = useState({ mode: null, level: null }) // what the time step will start
@@ -133,14 +134,10 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
     <>
       {/* Absolute boxes ignore main's padding, so the notch / status bar inset is applied here. */}
       <header className="w-full absolute top-[env(safe-area-inset-top)] flex justify-between items-center px-4 py-2 z-30">
-        <div className="flex gap-2">
-          <button type="button" className={HEADER_BUTTON} aria-label={t('achievements.title')} title={t('achievements.title')} onClick={onOpenAchievements}>
-            <TrophyIcon className="h-[22px] w-[22px]" />
-          </button>
-          <button type="button" className={HEADER_BUTTON} aria-label={t('stats.title')} title={t('stats.title')} onClick={onOpenStats}>
-            <BarChart3Icon className="h-[22px] w-[22px]" />
-          </button>
-        </div>
+        {/* Stats and achievements share one screen with tabs. */}
+        <button type="button" className={HEADER_BUTTON} aria-label={t('stats.title')} title={t('stats.title')} onClick={onOpenStats}>
+          <BarChart3Icon className="h-[22px] w-[22px]" />
+        </button>
         <LanguageToggle />
       </header>
       <div
@@ -160,14 +157,13 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
             {step === 'time' ? (
               <>
                 <p className="text-lg font-semibold text-center">{t('time.choose')}</p>
-                {TIME_OPTIONS.map(({ key, icon, accent, hint }) => (
+                {TIME_OPTIONS.map(({ key, icon, accent }) => (
                   <MenuRow
                     key={key}
                     accent={accent}
                     icon={icon}
                     onClick={() => onStart(pending.mode, pending.level, key)}
                     title={key === 'none' ? t('time.none') : `${key} min`}
-                    subtitle={t(hint)}
                     selected={key === timeControl}
                   />
                 ))}
