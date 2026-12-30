@@ -55,7 +55,7 @@ export default function ProfileSheet({ profile, onSave, onClose }) {
               onClick={() => setAvatar(randomAvatar())}
               aria-label={t('avatar.random')}
               title={t('avatar.random')}
-              className="absolute -right-1 bottom-0.5 flex h-11 w-11 items-center justify-center rounded-full bg-yellow-500 border-[3px] border-surface text-xl leading-none transition-transform active:scale-90 motion-reduce:transform-none"
+              className="absolute -right-1 bottom-0.5 flex h-11 w-11 items-center justify-center rounded-full bg-gold border-[3px] border-surface text-xl leading-none transition-transform active:scale-90 motion-reduce:transform-none"
             >
               🎲
             </button>
@@ -69,7 +69,7 @@ export default function ProfileSheet({ profile, onSave, onClose }) {
               autoComplete="off"
               enterKeyHint="done"
               onChange={(e) => setName(e.target.value)}
-              className="h-12 w-full rounded-xl bg-app border border-white/15 px-3.5 text-[17px] font-semibold text-white focus:border-yellow-500 focus:outline-none"
+              className="h-12 w-full rounded-xl bg-app border border-white/15 px-3.5 text-[17px] font-semibold text-white focus:border-gold focus:outline-none"
             />
           </label>
         </div>
@@ -102,7 +102,7 @@ export default function ProfileSheet({ profile, onSave, onClose }) {
                 aria-checked={selected}
                 onClick={() => setAvatar((a) => ({ ...a, [part]: option }))}
                 className={`flex flex-col items-center gap-1 rounded-xl bg-app px-0.5 pt-2 pb-1.5 transition-shadow ${
-                  selected ? 'ring-2 ring-inset ring-yellow-500' : 'ring-1 ring-inset ring-white/[0.06] [@media(hover:hover)]:hover:ring-white/20'
+                  selected ? 'ring-2 ring-inset ring-gold' : 'ring-1 ring-inset ring-white/[0.06] [@media(hover:hover)]:hover:ring-white/20'
                 }`}
               >
                 <AvatarArt avatar={{ ...avatar, [part]: option }} size={50} />

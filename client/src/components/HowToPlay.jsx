@@ -65,10 +65,10 @@ export default function HowToPlay({ onClose, onStartTutorial }) {
           {onStartTutorial && (
             <button
               type="button"
-              className="mb-5 w-full min-h-11 flex items-center justify-center gap-2 px-4 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-[15px] font-semibold text-white [@media(hover:hover)]:hover:bg-yellow-500/15 transition-colors"
+              className="mb-5 w-full min-h-11 flex items-center justify-center gap-2 px-4 rounded-xl border border-gold/40 bg-gold/10 text-[15px] font-semibold text-white [@media(hover:hover)]:hover:bg-gold/15 transition-colors"
               onClick={onStartTutorial}
             >
-              <GraduationCapIcon className="h-5 w-5 text-yellow-500" />
+              <GraduationCapIcon className="h-5 w-5 text-gold" />
               {t('tutorial.learnByPlaying')}
             </button>
           )}
@@ -105,7 +105,7 @@ export default function HowToPlay({ onClose, onStartTutorial }) {
           </Button>
           <div className="flex gap-1.5" aria-hidden="true">
             {slides.map((_, i) => (
-              <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === currentSlide ? 'w-4 bg-yellow-500' : 'w-1.5 bg-white/25'}`} />
+              <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === currentSlide ? 'w-4 bg-gold' : 'w-1.5 bg-white/25'}`} />
             ))}
           </div>
           {isLast ? (

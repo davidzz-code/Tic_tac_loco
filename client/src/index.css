@@ -191,7 +191,7 @@ body {
 
   color-scheme: dark;
   color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  background-color: #141414;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -203,12 +203,12 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: #242424;
+  background-color: #141414;
 }
 
 /* Keyboard focus only (a tap or click doesn't leave a ring behind). */
 :focus-visible {
-  outline: 2px solid #eab308;
+  outline: 2px solid #ffb000;
   outline-offset: 2px;
 }
 
