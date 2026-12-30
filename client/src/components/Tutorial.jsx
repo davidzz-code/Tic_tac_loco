@@ -82,7 +82,7 @@ const ANNOTATIONS = {
     { line: { from: { board: 0 }, to: { board: 8 } } },
   ],
 }
-const ANNO_COLOR = '#4ade80' // green-400, as in the "How to play" screenshots
+const ANNO_COLOR = '#ffffff' // white, as in the "How to play" boards
 const ANNO_STAGGER_MS = 220
 
 export const TUTORIAL_DONE_KEY = 'tutorial-done'
@@ -227,7 +227,7 @@ export default function Tutorial({ onExit, onPlayAi }) {
   const dots = (
     <div className="flex gap-1.5" aria-hidden="true">
       {STEPS.map((id, i) => (
-        <span key={id} className={`h-1.5 rounded-full transition-all duration-300 ${i === stepNumber ? 'w-4 bg-amber-500' : i < stepNumber ? 'w-1.5 bg-amber-400/70' : 'w-1.5 bg-amber-300'}`} />
+        <span key={id} className={`h-1.5 rounded-full transition-all duration-300 ${i === stepNumber ? 'w-4 bg-[#141414]' : i < stepNumber ? 'w-1.5 bg-black/45' : 'w-1.5 bg-black/15'}`} />
       ))}
     </div>
   )
@@ -323,38 +323,38 @@ export default function Tutorial({ onExit, onPlayAi }) {
           </svg>
         )}
 
-        {/* Coach bubble (light, so it stands out on the dark board); hidden while the opponent moves. */}
+        {/* Coach bubble (white, so it stands out on the dark board); hidden while the opponent moves. */}
         {showBubble && (
           <div
             key={`bubble-${step}`}
             ref={bubbleRef}
             role="status"
-            className={`absolute z-40 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-gray-900 shadow-[0_12px_32px_rgba(0,0,0,0.55)] ${placed ? 'settings-pop' : 'invisible'}`}
+            className={`absolute z-40 rounded-2xl bg-white px-3 py-2.5 text-[#141414] shadow-[0_12px_32px_rgba(0,0,0,0.55)] ${placed ? 'settings-pop' : 'invisible'}`}
             style={placed ? { left: placement.left, top: placement.top } : { left: 0, top: 0 }}
           >
             {placed && placement.arrow && (
               <span
                 aria-hidden="true"
-                className={`absolute h-3 w-3 rotate-45 bg-amber-50 border-amber-300 ${ARROW_EDGE[placement.arrow.edge]}`}
+                className={`absolute h-3 w-3 rotate-45 bg-white ${ARROW_EDGE[placement.arrow.edge]}`}
                 style={placement.arrow.edge === 'top' || placement.arrow.edge === 'bottom'
                   ? { left: placement.arrow.offset - 6 }
                   : { top: placement.arrow.offset - 6 }}
               />
             )}
             <div className="flex items-start gap-2">
-              <GraduationCapIcon className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+              <GraduationCapIcon className="h-4 w-4 shrink-0 mt-0.5" />
               <p className="text-[13px] min-[360px]:text-sm leading-snug">{t(`tutorial.${step}`)}</p>
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
               {dots}
               {target ? (
-                <span className="flex items-center gap-1 text-xs font-medium text-amber-700 whitespace-nowrap">
+                <span className="flex items-center gap-1 text-xs font-medium text-gray-500 whitespace-nowrap">
                   <LightbulbIcon className="h-3.5 w-3.5" />
                   {t('tutorial.tapHint')}
                 </span>
               ) : (
                 <button
-                  className="relative h-7 px-3.5 rounded-lg border-0 bg-gray-900 text-white text-sm font-semibold [@media(hover:hover)]:hover:bg-gray-700 transition duration-200 after:absolute after:-inset-2 after:content-['']"
+                  className="relative h-7 px-3.5 rounded-lg border-0 bg-[#141414] text-white text-sm font-semibold [@media(hover:hover)]:hover:bg-black transition duration-100 active:scale-[0.97] after:absolute after:-inset-2 after:content-['']"
                   onClick={handleNext}
                 >
                   {t('tutorial.next')}
@@ -368,32 +368,22 @@ export default function Tutorial({ onExit, onPlayAi }) {
       {/* End: sheet sliding up from the bottom, so the won board stays visible above. */}
       {isDone && (
         <div className="sheet-up fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="w-full max-w-md rounded-2xl border border-amber-300 bg-amber-50 p-4 text-gray-900 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-4 text-white shadow-modal">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-200/70 text-amber-700">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold text-[#1a1a1a]">
                 <GraduationCapIcon className="h-5 w-5" />
               </span>
-              <p className="text-sm leading-relaxed">{t('tutorial.done')}</p>
+              <p className="text-sm leading-relaxed text-gray-200">{t('tutorial.done')}</p>
             </div>
             {unlocked && (
-              <p className="achievement-pop mt-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-100 px-3 py-2 text-sm">
-                <unlocked.icon className="h-5 w-5 shrink-0 text-amber-600" />
-                <span><span className="font-medium text-amber-700">{t('achievements.unlockedOne')}</span> {t('achievement.tutorial.name')}</span>
+              <p className="achievement-pop mt-3 flex items-center gap-2 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-sm">
+                <unlocked.icon className="h-5 w-5 shrink-0 text-gold" />
+                <span><span className="font-medium text-gold">{t('achievements.unlockedOne')}</span> {t('achievement.tutorial.name')}</span>
               </p>
             )}
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button
-                className="px-3 py-2 whitespace-nowrap rounded-md border-2 border-gray-400 bg-transparent text-gray-800 text-sm hover:bg-amber-100 transition duration-200"
-                onClick={onExit}
-              >
-                {t('tutorial.backToMenu')}
-              </button>
-              <button
-                className="px-3 py-2 whitespace-nowrap rounded-md border-2 border-gray-900 bg-gray-900 text-white text-sm hover:bg-gray-700 transition duration-200"
-                onClick={onPlayAi}
-              >
-                {t('tutorial.playAi')}
-              </button>
+              <Button variant="secondary" onClick={onExit}>{t('tutorial.backToMenu')}</Button>
+              <Button variant="primary" onClick={onPlayAi}>{t('tutorial.playAi')}</Button>
             </div>
           </div>
         </div>
