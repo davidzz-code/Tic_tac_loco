@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/i18n'
 // Touch screens get the tap-to-confirm option; it has no effect with a mouse.
 const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
-// A whole row acts as the switch: icon tile, label + hint, and the toggle.
+// A whole row acts as the switch: icon tile, label (+ hint), and the toggle.
 function SettingRow({ icon: Icon, label, hint, checked, onChange }) {
   return (
     <button
@@ -27,7 +27,7 @@ function SettingRow({ icon: Icon, label, hint, checked, onChange }) {
       </span>
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-medium text-gray-100">{label}</span>
-        <span className="block text-[13px] text-gray-400 leading-snug">{hint}</span>
+        {hint && <span className="block text-[13px] text-gray-400 leading-snug">{hint}</span>}
       </span>
       <span
         className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
@@ -73,14 +73,9 @@ export default function SettingsMenu({ soundOn, onSoundChange, hapticsOn, onHapt
       </IconButton>
       {open && (
         <div className="settings-pop absolute right-0 top-full mt-3 z-50 w-72 max-w-[calc(100vw-2rem)] p-2 rounded-2xl bg-[#2b2b2b]/95 backdrop-blur-md border border-white/10 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">
-          <div className="flex items-center gap-2 px-2.5 pt-1.5 pb-2.5 mb-1 border-b border-white/10">
-            <SettingsIcon className="h-4 w-4 text-yellow-500" />
-            <span className="text-sm font-semibold text-white">{t('settings.title')}</span>
-          </div>
           <SettingRow
             icon={soundOn ? Volume2Icon : VolumeXIcon}
             label={t('settings.sound')}
-            hint={t('settings.soundHint')}
             checked={soundOn}
             onChange={onSoundChange}
           />
@@ -88,8 +83,7 @@ export default function SettingsMenu({ soundOn, onSoundChange, hapticsOn, onHapt
             <SettingRow
               icon={hapticsOn ? VibrateIcon : VibrateOffIcon}
               label={t('settings.haptics')}
-              hint={t('settings.hapticsHint')}
-              checked={hapticsOn}
+                checked={hapticsOn}
               onChange={onHapticsChange}
             />
           )}
@@ -105,7 +99,6 @@ export default function SettingsMenu({ soundOn, onSoundChange, hapticsOn, onHapt
           <SettingRow
             icon={PencilIcon}
             label={t('settings.pencils')}
-            hint={t('settings.pencilsHint')}
             checked={showPencil}
             onChange={onShowPencilChange}
           />

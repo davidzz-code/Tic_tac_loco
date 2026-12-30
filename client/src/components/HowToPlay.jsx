@@ -87,6 +87,8 @@ export default function HowToPlay({ onClose, onStartTutorial }) {
                     key={src}
                     src={src}
                     alt={`${slide.title} ${index + 1}`}
+                    width="1378"
+                    height="1460"
                     className={`${slide.imgSrc.length === 2 ? 'w-[calc(50%-0.375rem)]' : 'w-full max-w-xs'} rounded-xl object-cover`}
                   />
                 ))}

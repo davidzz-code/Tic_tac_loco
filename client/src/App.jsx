@@ -476,7 +476,6 @@ function App() {
           timeControl={timeControl}
           onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
           onOpenStats={() => setStatsTab('stats')}
-          onOpenAchievements={() => setStatsTab('achievements')}
         />
       ) : inOnlineLobby ? (
         <RoomManager
