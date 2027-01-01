@@ -157,7 +157,38 @@ body {
   animation: ttl-pop-in 0.16s ease-out both;
 }
 
+/* "Buscar rival": marks appear on the search board one by one, in a loop */
+@keyframes ttl-search-mark {
+  0% { opacity: 0; transform: scale(0.6); }
+  6%, 88% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.search-mark {
+  animation: ttl-search-mark 6s ease-out infinite both;
+}
+
+/* Match found: each player's card slides in from its side */
+@keyframes ttl-slide-left {
+  from { opacity: 0; transform: translateX(-40px); }
+}
+
+@keyframes ttl-slide-right {
+  from { opacity: 0; transform: translateX(40px); }
+}
+
+.slide-in-left {
+  animation: ttl-slide-left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.slide-in-right {
+  animation: ttl-slide-right 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .search-mark,
+  .slide-in-left,
+  .slide-in-right,
   .ai-dot,
   .settings-pop,
   .anno-fade,
