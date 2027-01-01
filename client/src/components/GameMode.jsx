@@ -153,7 +153,7 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
           <BrandMark size={64} />
           <h1 className={`mt-4 mb-8 leading-none text-center text-white ${TITLE_STYLE}`}>Tic Tac Loco</h1>
 
-          <div className="w-full rounded-3xl bg-white/[0.035] border border-white/[0.08] shadow-modal p-3 min-[360px]:p-4 flex flex-col gap-3.5">
+          <div className="w-full rounded-3xl bg-[#171717] border border-white/[0.08] shadow-modal p-3 min-[360px]:p-4 flex flex-col gap-3.5">
             {step === 'time' ? (
               <>
                 <p className="text-lg font-semibold text-center">{t('time.choose')}</p>
