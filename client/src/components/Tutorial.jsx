@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import confetti from 'canvas-confetti'
+import { brandConfetti } from '../celebrate'
 import { ArrowLeftIcon, GraduationCapIcon, LightbulbIcon } from 'lucide-react'
 import Board from './Board'
 import { TURNS } from '../constants'
@@ -193,7 +193,7 @@ export default function Tutorial({ onExit, onPlayAi }) {
       setWinningLine(findMainWinner(next).combo)
       finish()
       later(() => {
-        confetti()
+        brandConfetti()
         vibrate([40, 60, 40])
         setStep('done')
       }, 900)

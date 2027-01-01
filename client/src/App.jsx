@@ -7,7 +7,7 @@ import Board from './components/Board'
 import { pencilDrawMs, xGapMs } from './markTiming'
 import GameMode from './components/GameMode'
 import RoomManager from './components/RoomManager'
-import confetti from 'canvas-confetti'
+import { brandConfetti } from './celebrate'
 import WinnerModal from './components/WinnerModal'
 import DevTools from './components/DevTools'
 import HowToPlay from './components/HowToPlay'
@@ -241,7 +241,7 @@ function App() {
     const celebrate = result && (!me || result === me)
     scheduleEnd(() => {
       if (celebrate) {
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) brandConfetti()
         vibrate([40, 60, 40])
       }
       setEndGameOpacity('opacity-70 blur-sm')
