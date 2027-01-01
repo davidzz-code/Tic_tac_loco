@@ -50,6 +50,11 @@ const RECONNECT_GRACE_MS = Number(process.env.RECONNECT_GRACE_MS ?? 60_000)
 // id is the current socket (null while disconnected); pid is the client's stable player id.
 const rooms = new Map()
 
+// "Buscar rival": players waiting for a random opponent, oldest first: [{ id, pid, profile }].
+// The first two are paired into a normal room (the one who waited longer is ✕ and starts).
+const queue = []
+const MATCH_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
 const isIndex = (n) => Number.isInteger(n) && n >= 0 && n <= 8
 
 // createRoom / joinRoom accept { roomId, pid, profile } or, from older clients, the bare code.
@@ -77,6 +82,20 @@ function closeRoom(roomId, room, exceptSocketId) {
     other?.leave(roomId)
     if (other) other.data.roomId = null
   }
+}
+
+function leaveQueue(socket) {
+  const index = queue.findIndex((entry) => entry.id === socket.id)
+  if (index !== -1) queue.splice(index, 1)
+}
+
+// A fresh room code for a match (clients never type it, so it's longer than a friend's code).
+function newMatchCode() {
+  let code
+  do {
+    code = Array.from({ length: 6 }, () => MATCH_CODE_CHARS[Math.floor(Math.random() * MATCH_CODE_CHARS.length)]).join('')
+  } while (rooms.has(code))
+  return code
 }
 
 function roomOf(socket) {
@@ -110,6 +129,38 @@ function dropConnection(socket) {
 }
 
 io.on('connection', (socket) => {
+  socket.on('findMatch', (payload) => {
+    const { pid, profile } = parseEntry(payload)
+    leaveRoom(socket)
+    leaveQueue(socket)
+    // The longest-waiting player who is still connected and isn't this same player (another tab).
+    queue.splice(0, queue.length, ...queue.filter((entry) => io.sockets.sockets.has(entry.id)))
+    const index = queue.findIndex((entry) => !(pid && entry.pid === pid))
+    if (index === -1) {
+      queue.push({ id: socket.id, pid, profile })
+      socket.emit('searching')
+      return
+    }
+    const [waiting] = queue.splice(index, 1)
+    const roomId = newMatchCode()
+    const players = [
+      { id: waiting.id, pid: waiting.pid, symbol: HOST_SYMBOL, profile: waiting.profile, timer: null },
+      { id: socket.id, pid, symbol: GUEST_SYMBOL, profile, timer: null },
+    ]
+    const room = { players, turn: HOST_SYMBOL, moves: [], startedAt: null, rematch: new Set() }
+    rooms.set(roomId, room)
+    for (const [player, peer] of [[players[0], io.sockets.sockets.get(waiting.id)], [players[1], socket]]) {
+      peer.join(roomId)
+      peer.data.roomId = roomId
+      peer.emit('matchFound', { roomId, symbol: player.symbol, players: publicPlayers(room) })
+    }
+  })
+
+  socket.on('cancelMatch', (ack) => {
+    leaveQueue(socket)
+    if (typeof ack === 'function') ack()
+  })
+
   socket.on('createRoom', (payload) => {
     const { roomId, pid, profile } = parseEntry(payload)
     if (!ROOM_CODE.test(roomId)) {
@@ -117,6 +168,7 @@ io.on('connection', (socket) => {
       return
     }
     leaveRoom(socket)
+    leaveQueue(socket)
     if (rooms.has(roomId)) {
       socket.emit('roomError', { code: 'exists', message: 'Esa sala ya existe, prueba otra.' })
       return
@@ -144,6 +196,7 @@ io.on('connection', (socket) => {
       return
     }
     leaveRoom(socket)
+    leaveQueue(socket)
     room.players.push({ id: socket.id, pid, symbol: GUEST_SYMBOL, profile, timer: null })
     socket.join(roomId)
     socket.data.roomId = roomId
@@ -216,10 +269,14 @@ io.on('connection', (socket) => {
 
   // ack: lets the client close its connection only after the room is freed.
   socket.on('leaveRoom', (ack) => {
+    leaveQueue(socket)
     leaveRoom(socket)
     if (typeof ack === 'function') ack()
   })
-  socket.on('disconnect', () => dropConnection(socket))
+  socket.on('disconnect', () => {
+    leaveQueue(socket)
+    dropConnection(socket)
+  })
 })
 
 server.listen(port, () => {

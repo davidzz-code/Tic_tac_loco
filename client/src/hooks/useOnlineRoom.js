@@ -9,6 +9,8 @@ const SERVER_URL = import.meta.env.VITE_SERVER_URL || `http://${window.location.
 const SESSION_KEY = 'online-session'
 // The server keeps a dropped player's seat for 60 s; give up a little after that.
 const GIVE_UP_MS = 65_000
+// How long the "Rival encontrado" screen shows before the board.
+export const MATCH_INTRO_MS = 3000
 
 // Server room-error codes -> i18n keys (falls back to the raw message).
 const ROOM_ERR_KEY = { exists: 'online.err.exists', not_found: 'online.err.notFound', full: 'online.err.full', invalid: 'online.err.notFound' }
@@ -29,7 +31,7 @@ const sameMoves = (a, b) => a.every(([board, square], i) => b[i]?.[0] === board 
 // latest callbacks: onStart (new match), onOpponentMove(boardIndex, squareIndex),
 // onResume(moves, elapsedMs) (rebuild the board after a reload), onRematchStart,
 // onMatchEnd(reason) ('left': the opponent left or never came back; 'lost': our connection did).
-// status: connecting | menu | waiting | playing | reconnecting | ended.
+// status: connecting | menu | waiting | searching (random opponent) | matched (intro) | playing | reconnecting | ended.
 // opponent: the rival's { name, avatar }; opponentAway: their connection dropped (they may come back).
 export function useOnlineRoom(enabled, callbacks) {
   const [status, setStatus] = useState('connecting')
@@ -40,6 +42,7 @@ export function useOnlineRoom(enabled, callbacks) {
   const [message, setMessage] = useState('') // i18n key or raw text
   const [endReason, setEndReason] = useState(null) // 'left' (opponent) | 'lost' (connection)
   const [rematch, setRematch] = useState(null) // who asked for a rematch: null | 'me' | 'opponent'
+  const [randomMatch, setRandomMatch] = useState(false) // paired by "Buscar rival" (no code to show)
   const socketRef = useRef(null)
   const statusRef = useRef(status)
   statusRef.current = status
@@ -57,16 +60,19 @@ export function useOnlineRoom(enabled, callbacks) {
     setMessage('')
     setEndReason(null)
     setRematch(null)
+    setRandomMatch(false)
     movesRef.current = []
     const socket = io(SERVER_URL, { transports: ['websocket', 'polling'] })
     socketRef.current = socket
     let joined = false // this mount took part in a room (StrictMode mounts twice in dev)
     let current = { roomId: '', symbol: null }
     let giveUpTimer = null
+    let introTimer = null
     const stopGiveUp = () => clearTimeout(giveUpTimer)
 
     const endMatch = (reason) => {
       stopGiveUp()
+      clearTimeout(introTimer)
       clearSession()
       setEndReason(reason)
       setStatus('ended')
@@ -85,17 +91,19 @@ export function useOnlineRoom(enabled, callbacks) {
     socket.on('connect_error', () => setMessage('online.connectError'))
     // Mid-match, a dropped connection keeps the seat: socket.io reconnects and we take it back.
     socket.on('disconnect', () => {
-      if (statusRef.current === 'playing') {
+      if (statusRef.current === 'playing' || statusRef.current === 'matched') {
+        clearTimeout(introTimer)
         setStatus('reconnecting')
         stopGiveUp()
         giveUpTimer = setTimeout(() => endMatch('lost'), GIVE_UP_MS)
-      } else if (statusRef.current === 'waiting') {
+      } else if (statusRef.current === 'waiting' || statusRef.current === 'searching') {
         setMessage('online.connectionLost')
         setStatus('menu')
       }
     })
     socket.on('roomCreated', ({ roomId, symbol }) => {
       joined = true
+      setRandomMatch(false)
       current = { roomId, symbol }
       setRoomId(roomId)
       setPlayerSymbol(symbol)
@@ -103,11 +111,12 @@ export function useOnlineRoom(enabled, callbacks) {
     })
     socket.on('roomJoined', ({ roomId, symbol }) => {
       joined = true
+      setRandomMatch(false)
       current = { roomId, symbol }
       setRoomId(roomId)
       setPlayerSymbol(symbol)
     })
-    socket.on('startGame', ({ players } = {}) => {
+    const beginMatch = (players) => {
       joined = true
       movesRef.current = []
       saveSession(current.roomId)
@@ -117,6 +126,20 @@ export function useOnlineRoom(enabled, callbacks) {
       setOpponentAway(false)
       setStatus('playing')
       callbacksRef.current.onStart?.()
+    }
+    socket.on('startGame', ({ players } = {}) => beginMatch(players))
+    // Paired with a random opponent: show who it is for a moment, then the board.
+    socket.on('matchFound', ({ roomId, symbol, players }) => {
+      joined = true
+      current = { roomId, symbol }
+      saveSession(roomId)
+      setRoomId(roomId)
+      setPlayerSymbol(symbol)
+      setOpponent(rivalOf(players, symbol))
+      setMessage('')
+      setRandomMatch(true)
+      setStatus('matched')
+      introTimer = setTimeout(() => beginMatch(players), MATCH_INTRO_MS)
     })
     // Seat taken back: catch up with what happened while we were away.
     socket.on('resume', ({ roomId, symbol, moves, players, rematch, elapsedMs = 0 }) => {
@@ -124,6 +147,7 @@ export function useOnlineRoom(enabled, callbacks) {
       joined = true
       current = { roomId, symbol }
       stopGiveUp()
+      clearTimeout(introTimer)
       saveSession(roomId)
       setRoomId(roomId)
       setPlayerSymbol(symbol)
@@ -173,6 +197,7 @@ export function useOnlineRoom(enabled, callbacks) {
 
     return () => {
       stopGiveUp()
+      clearTimeout(introTimer)
       // Leaving the online screen on purpose frees the room at once (a reload keeps the session).
       // StrictMode's dev-only remount happens before the socket connects, so it keeps it too.
       socketRef.current = null
@@ -194,6 +219,16 @@ export function useOnlineRoom(enabled, callbacks) {
   }
   const createRoom = useCallback((code) => socketRef.current?.emit('createRoom', entry(code)), [])
   const joinRoom = useCallback((code) => socketRef.current?.emit('joinRoom', entry(code)), [])
+  const findMatch = useCallback(() => {
+    if (!socketRef.current?.connected) return
+    setMessage('')
+    setStatus('searching')
+    socketRef.current.emit('findMatch', entry(''))
+  }, [])
+  const cancelMatch = useCallback(() => {
+    socketRef.current?.emit('cancelMatch')
+    setStatus((s) => (s === 'searching' ? 'menu' : s))
+  }, [])
   const sendMove = useCallback((boardIndex, squareIndex) => {
     movesRef.current.push([boardIndex, squareIndex])
     socketRef.current?.emit('move', { boardIndex, squareIndex })
@@ -204,5 +239,5 @@ export function useOnlineRoom(enabled, callbacks) {
     setRematch((r) => (r === 'opponent' ? r : 'me'))
   }, [])
 
-  return { status, roomId, playerSymbol, opponent, opponentAway, message, endReason, rematch, createRoom, joinRoom, sendMove, requestRematch }
+  return { status, roomId, playerSymbol, opponent, opponentAway, message, endReason, rematch, randomMatch, createRoom, joinRoom, findMatch, cancelMatch, sendMove, requestRematch }
 }
