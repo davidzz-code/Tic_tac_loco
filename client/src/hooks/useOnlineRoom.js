@@ -32,7 +32,7 @@ const sameMoves = (a, b) => a.every(([board, square], i) => b[i]?.[0] === board 
 // onResume(moves, elapsedMs) (rebuild the board after a reload), onRematchStart,
 // onMatchEnd(reason) ('left': the opponent left or never came back; 'lost': our connection did).
 // status: connecting | menu | waiting | searching (random opponent) | matched (intro) | playing | reconnecting | ended.
-// opponent: the rival's { name, avatar }; opponentAway: their connection dropped (they may come back).
+// opponent: the rival's { name, avatar, colors } (colors is null from older clients); opponentAway: their connection dropped (they may come back).
 export function useOnlineRoom(enabled, callbacks) {
   const [status, setStatus] = useState('connecting')
   const [roomId, setRoomId] = useState('')
@@ -80,7 +80,7 @@ export function useOnlineRoom(enabled, callbacks) {
     }
     const rivalOf = (players, symbol) => {
       const rival = players?.find((p) => p.symbol !== symbol)
-      return rival ? { name: rival.name, avatar: rival.avatar } : null
+      return rival ? { name: rival.name, avatar: rival.avatar, colors: rival.colors ?? null } : null
     }
 
     socket.on('connect', () => {
@@ -214,8 +214,8 @@ export function useOnlineRoom(enabled, callbacks) {
   }, [enabled])
 
   const entry = (code) => {
-    const { name, avatar } = loadProfile()
-    return { roomId: code, pid: getPlayerId(), profile: { name, avatar } }
+    const { name, avatar, colors } = loadProfile()
+    return { roomId: code, pid: getPlayerId(), profile: { name, avatar, colors } }
   }
   const createRoom = useCallback((code) => socketRef.current?.emit('createRoom', entry(code)), [])
   const joinRoom = useCallback((code) => socketRef.current?.emit('joinRoom', entry(code)), [])

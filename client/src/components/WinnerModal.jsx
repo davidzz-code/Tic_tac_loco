@@ -4,6 +4,9 @@ import { useI18n } from "../i18n/i18n"
 import { TimerIcon, BarChart3Icon } from "lucide-react"
 import { formatDuration } from "../stopwatch"
 import Button from "./Button"
+import AvatarArt from "./AvatarArt"
+import { COLORS, mainColorFor } from "../colors"
+import { loadProfile } from "../profile"
 
 // Title key from the local player's point of view.
 function resultKeys(winner, gameMode, playerSymbol) {
@@ -18,7 +21,7 @@ const TITLE_COLOR = { win: 'text-white', lose: 'text-gray-300', draw: 'text-whit
 // Games that ended off the board say why.
 const REASON_KEY = { timeout: 'result.timeout', forfeit: 'result.forfeit', disconnected: 'result.disconnected' }
 
-export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, newAchievements = [], onRematch, onChangeMode, onShowStats, onShowAchievements, rematch = null, opponentGone = false, endReason = null }) {
+export default function WinnerModal({ winner, gameMode, playerSymbol, score, durationMs, newAchievements = [], newUnlocks = [], onRematch, onChangeMode, onShowStats, onShowAchievements, rematch = null, opponentGone = false, endReason = null }) {
   const { t } = useI18n()
   if (winner === null) return null
 
@@ -70,6 +73,27 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
               <span className="mt-1 block text-[13px] text-gray-400">+{newAchievements.length - 3} {t('achievements.more')}</span>
             )}
           </button>
+        )}
+
+        {newUnlocks.length > 0 && (
+          <div className="achievement-pop mt-3 w-full rounded-xl border border-gold/40 bg-gold/10 px-3 py-2.5 text-left">
+            <span className="block text-sm font-semibold text-gold">{t('unlock.title')}</span>
+            {newUnlocks.map(({ id, kind }) => (
+              <span key={id} className="mt-2 flex items-center gap-2.5">
+                {kind === 'character' ? (
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-app">
+                    <AvatarArt avatar={id} color={COLORS[mainColorFor(loadProfile().colors, TURNS.X)].hex} size={32} />
+                  </span>
+                ) : (
+                  <span className="h-7 w-7 shrink-0 mx-1 rounded-full" style={{ background: COLORS[id].hex }} />
+                )}
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-white">{t(`${kind}.${id}`)}</span>
+                  <span className="block text-[13px] text-gray-400">{t('unlock.useIt')}</span>
+                </span>
+              </span>
+            ))}
+          </div>
         )}
 
         {/* Running score for this session (resets when going back to the menu). */}

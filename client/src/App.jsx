@@ -1,6 +1,6 @@
 import './App.css'
 import { GAME_MODES, TURNS, DIFFICULTY, PENCIL_TRAVEL_MS, TIME_CONTROLS, DEV_TOOLS } from './constants'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useI18n } from './i18n/i18n'
 import Turns from './components/Turns'
 import Board from './components/Board'
@@ -14,7 +14,10 @@ import HowToPlay from './components/HowToPlay'
 import StatsModal from './components/StatsModal'
 import Tutorial, { TUTORIAL_DONE_KEY } from './components/Tutorial'
 import { recordGame, loadStats } from './stats'
-import { unlockAchievements, totalPlayed } from './achievements'
+import { unlockAchievements, totalPlayed, loadUnlocked } from './achievements'
+import { syncUnlocks } from './unlocks'
+import { resolveMarkColors, markPalette } from './colors'
+import { MarkColorsContext } from './markColorsContext'
 import ConfirmDialog from './components/ConfirmDialog'
 import GameHeader from './components/GameHeader'
 import GameClock from './components/GameClock'
@@ -29,7 +32,6 @@ import { useChessClock } from './hooks/useChessClock'
 import { checkWinnerSmallBoard, checkEndGame, findMainWinner, redirectMove, createEmptyBoard, createActiveSquares, replayMoves } from './board'
 import { loadSavedGame, clearSavedGame, readGameMode, readDifficulty, readTimeControl } from './savedGame'
 import { loadProfile } from './profile'
-import { toAvatar } from './avatar'
 
 function App() {
   const { t } = useI18n()
@@ -68,6 +70,7 @@ function App() {
   const clock = useGameClock(savedGame?.elapsedMs ?? 0)
   const [gameDurationMs, setGameDurationMs] = useState(null)
   const [newAchievements, setNewAchievements] = useState([]) // unlocked by the game that just ended
+  const [newUnlocks, setNewUnlocks] = useState([]) // characters / colours earned by that game
   const maxDeficitRef = useRef(0) // largest sub-board lead the rival had this game (for "comeback")
   const [endReason, setEndReason] = useState(null) // 'timeout' when the game ended on the clock
 
@@ -100,6 +103,7 @@ function App() {
     clock.reset()
     setGameDurationMs(null)
     setNewAchievements([])
+    setNewUnlocks([])
     setEndReason(null)
     maxDeficitRef.current = 0
   }, [clock])
@@ -112,6 +116,22 @@ function App() {
     onMatchEnd: handleOnlineMatchEnd,
   })
   const { playerSymbol } = online
+
+  // Characters and colours earned before they existed (from saved stats and achievements).
+  useEffect(() => {
+    syncUnlocks({ stats: loadStats(), achievements: loadUnlocked() })
+  }, [])
+
+  // Colours of ✕ and ○ in this game: yours vs the AI, both players' online, classic on one device.
+  const profile = loadProfile()
+  const myColors = gameMode === GAME_MODES.DOUBLE ? null : profile.colors
+  const rivalColors = gameMode === GAME_MODES.ONLINE ? online.opponent?.colors ?? null : null
+  const markIds = playerSymbol === TURNS.O && gameMode === GAME_MODES.ONLINE
+    ? resolveMarkColors(rivalColors, myColors)
+    : resolveMarkColors(myColors, rivalColors)
+  const markKey = `${markIds[TURNS.X]}|${markIds[TURNS.O]}`
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const markColors = useMemo(() => markPalette(markIds), [markKey])
 
   // A restored local game keeps its clock running, and if it was the AI's turn
   // (the app was reloaded or killed while it was thinking) the AI moves now.
@@ -271,6 +291,7 @@ function App() {
       maxDeficit: maxDeficitRef.current,
     }
     setNewAchievements(unlockAchievements({ stats, game }))
+    setNewUnlocks(syncUnlocks({ stats, achievements: loadUnlocked() }))
   }
 
   function updateBoard(boardIndex, squareIndex, isRemote = false) {
@@ -486,6 +507,7 @@ function App() {
           onOpenStats={() => setStatsTab('stats')}
         />
       ) : inOnlineLobby ? (
+        <MarkColorsContext.Provider value={markColors}>
         <RoomManager
           onlineStatus={online.status}
           roomId={online.roomId}
@@ -499,8 +521,9 @@ function App() {
           onPlayAi={playAiFromSearch}
           onBack={resetGameMode}
         />
+        </MarkColorsContext.Provider>
       ) : (
-        <>
+        <MarkColorsContext.Provider value={markColors}>
           <GameHeader
             className={endGameOpacity}
             modeLabel={
@@ -538,7 +561,7 @@ function App() {
             <div className="flex justify-center w-full max-w-md md:max-w-full px-3 sm:px-0">
               <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} reservedHeight={gameMode === GAME_MODES.ONLINE ? '16rem' : undefined} />
             </div>
-            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={loadProfile().avatar} playerSymbol={playerSymbol} myName={loadProfile().name} opponent={online.opponent && { name: online.opponent.name, avatar: online.opponent.avatar ? toAvatar(online.opponent.avatar) : null }} />
+            <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={profile.avatar} playerSymbol={playerSymbol} myName={profile.name} opponent={online.opponent} />
             {DEV_TOOLS && winner === null && <DevTools onEnd={(result) => finishGame({ result, finalBoard: board, record: false })} />}
             {resultVisible && (
               <WinnerModal
@@ -553,12 +576,13 @@ function App() {
                 rematch={online.rematch}
                 opponentGone={gameMode === GAME_MODES.ONLINE && online.status === 'ended'}
                 newAchievements={newAchievements}
+                newUnlocks={newUnlocks}
                 onShowStats={() => setStatsTab('stats')}
                 onShowAchievements={() => setStatsTab('achievements')}
               />
             )}
           </section>
-        </>
+        </MarkColorsContext.Provider>
       )}
     </main>
   )
