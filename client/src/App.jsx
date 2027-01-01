@@ -358,7 +358,7 @@ function App() {
 
   const inOnlineLobby =
     gameMode === GAME_MODES.ONLINE &&
-    (online.status === 'connecting' || online.status === 'menu' || online.status === 'waiting')
+    ['connecting', 'menu', 'waiting', 'searching', 'matched'].includes(online.status)
 
   // Which mark to preview (ghost) on hover — only when it's your turn to move.
   const previewMark =
@@ -419,6 +419,12 @@ function App() {
     setTutorialOpen(false)
     resetGame()
     startGame(GAME_MODES.SINGLE, DIFFICULTY.EASY)
+  }
+
+  // Nobody to play online: leave the search and play the AI at the last difficulty.
+  function playAiFromSearch() {
+    resetGameMode()
+    startGame(GAME_MODES.SINGLE, difficulty)
   }
 
   function requestReset() {
@@ -484,8 +490,13 @@ function App() {
           onlineStatus={online.status}
           roomId={online.roomId}
           message={online.message ? t(online.message) : ''}
+          opponent={online.opponent}
+          playerSymbol={playerSymbol}
           onCreate={online.createRoom}
           onJoin={online.joinRoom}
+          onFindMatch={online.findMatch}
+          onCancelSearch={online.cancelMatch}
+          onPlayAi={playAiFromSearch}
           onBack={resetGameMode}
         />
       ) : (
@@ -494,7 +505,7 @@ function App() {
             className={endGameOpacity}
             modeLabel={
               gameMode === GAME_MODES.SINGLE ? `${t('game.vsAi')} · ${t(`difficulty.${difficulty}`)}`
-              : gameMode === GAME_MODES.ONLINE ? `${t('online.room')} ${online.roomId} · ${playerSymbol ?? ''}`
+              : gameMode === GAME_MODES.ONLINE ? `${online.randomMatch ? t('menu.online') : `${t('online.room')} ${online.roomId}`} · ${playerSymbol ?? ''}`
               : t('game.twoPlayers')
             }
             onExit={requestExit}
