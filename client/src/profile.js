@@ -1,6 +1,8 @@
-// Local player profile: a name and an avatar built from parts (see avatar.js), kept on this device.
-// The first visit gets a random avatar and a suggested name ("Zorro Loco").
-import { randomAvatar, toAvatar } from './avatar'
+// Local player profile, kept on this device: a name, a character (characters.js) and the colours of
+// their marks (colors.js). The first visit gets a random free character and a suggested name ("Zorro Loco").
+import { toCharacter } from './characters'
+import { toColors, DEFAULT_COLORS } from './colors'
+import { FREE } from './unlocks'
 
 const KEY = 'profile-v1'
 export const NAME_MAX = 16
@@ -33,12 +35,14 @@ export function cleanName(name) {
   return String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
 }
 
+const FREE_CHARACTERS = FREE.filter((id) => toCharacter(id) === id)
+
 function newProfile(lang, random) {
-  return { name: suggestName(lang, random), avatar: randomAvatar(random), confirmed: false }
+  return { name: suggestName(lang, random), avatar: pick(FREE_CHARACTERS, random), colors: DEFAULT_COLORS, confirmed: false }
 }
 
 // Reads the saved profile (or creates and saves a new one). Invalid fields are repaired;
-// an old animal-emoji avatar becomes a look-alike made of parts.
+// an avatar from before the characters (emoji id or parts) becomes the default character.
 export function loadProfile(lang = 'es', random = Math.random) {
   let saved = null
   try {
@@ -51,13 +55,13 @@ export function loadProfile(lang = 'es', random = Math.random) {
     saveProfile(profile)
     return profile
   }
-  const profile = { name: cleanName(saved.name) || suggestName(lang, random), avatar: toAvatar(saved.avatar), confirmed: saved.confirmed === true }
-  if (typeof saved.avatar === 'string') saveProfile(profile)
+  const profile = { name: cleanName(saved.name) || suggestName(lang, random), avatar: toCharacter(saved.avatar), colors: toColors(saved.colors), confirmed: saved.confirmed === true }
+  if (profile.avatar !== saved.avatar) saveProfile(profile)
   return profile
 }
 
 export function saveProfile(profile) {
-  const clean = { name: cleanName(profile.name), avatar: toAvatar(profile.avatar), confirmed: profile.confirmed === true }
+  const clean = { name: cleanName(profile.name), avatar: toCharacter(profile.avatar), colors: toColors(profile.colors), confirmed: profile.confirmed === true }
   window.localStorage.setItem(KEY, JSON.stringify(clean))
   return clean
 }

@@ -4,9 +4,7 @@ import { TURNS } from "../constants";
 import { checkWinnerSmallBoard, isPlayable } from "../board";
 import PencilLayer from "./Pencil";
 import { xGapMs } from "../markTiming";
-import { PALETTE } from "../palette";
-
-const MARK_COLORS = { [TURNS.X]: PALETTE.x, [TURNS.O]: PALETTE.o };
+import { useMarkColors } from "../markColorsContext";
 
 // Sub-board the opponent would be sent to by playing `mark` on the hovered cell,
 // or null when the cell isn't playable or the opponent would get a free choice.
@@ -69,13 +67,14 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
 
   // Lighter tint of the winner's colour over a dark halo, so the line
   // reads as its own layer instead of blending into the marks it crosses.
-  const lineColor = winner === TURNS.O ? PALETTE.oLight : PALETTE.xLight
+  const markColors = useMarkColors()
+  const lineColor = markColors[winner === TURNS.O ? TURNS.O : TURNS.X].light
   const line = winningLine ? winningLineCoords(winningLine) : null
   const delayFor = (cellId) => (lastMove?.cellId === cellId ? lastMove.delayMs : 0)
   const pending = picked && previewMark && !boardLocked ? picked : null
   const focus = hovered ?? pending
   const nextTarget = focus && previewMark && !boardLocked ? opponentTarget(board, activeSquares, focus, previewMark) : null
-  const hintColor = MARK_COLORS[previewMark === TURNS.O ? TURNS.X : TURNS.O]
+  const hintColor = markColors[previewMark === TURNS.O ? TURNS.X : TURNS.O].hex
   // A forced highlight (guided game) wins over the hover / tap hint.
   const shownTarget = highlightBoard ?? nextTarget
 

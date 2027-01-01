@@ -1,12 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { TURNS, PENCIL_TRAVEL_MS } from '../constants'
-import { PALETTE } from '../palette'
+import { useMarkColors } from '../markColorsContext'
 import { X_STROKE_MS, X_SECOND_STROKE_DELAY_MS, O_STROKE_MS } from '../markTiming'
-
-const COLORS = {
-  [TURNS.X]: { body: PALETTE.x, dark: PALETTE.xDark },
-  [TURNS.O]: { body: PALETTE.o, dark: PALETTE.oDark },
-}
 
 const LIFT_MS = 200
 
@@ -80,7 +75,7 @@ function buildKeyframes(mark, toPx, from, size) {
 }
 
 function PencilArt({ mark }) {
-  const { body, dark } = COLORS[mark]
+  const { hex: body, dark } = useMarkColors()[mark]
   return (
     <svg viewBox="-8 -90 98 98" className="w-full h-full overflow-visible">
       <g transform="rotate(-45)">

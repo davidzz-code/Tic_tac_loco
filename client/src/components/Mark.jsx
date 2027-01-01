@@ -1,10 +1,5 @@
 import { TURNS } from '../constants'
-import { PALETTE } from '../palette'
-
-const COLORS = {
-  [TURNS.X]: PALETTE.x,
-  [TURNS.O]: PALETTE.o,
-}
+import { useMarkColors } from '../markColorsContext'
 
 // 'butt' = crisp, geometric ends, like the app icon.
 // Switch to 'round' for a pen/marker look.
@@ -14,10 +9,11 @@ const LINE_CAP = 'butt'
 // like sketching on paper. `animate={false}` shows it fully drawn (static),
 // used for the turn indicator.
 export default function Mark({ value, animate = false, drawDelayMs = 0, className = '' }) {
+  const colors = useMarkColors()
   if (value !== TURNS.X && value !== TURNS.O) return null
 
   const isX = value === TURNS.X
-  const stroke = COLORS[value]
+  const stroke = colors[value].hex
 
   return (
     <svg

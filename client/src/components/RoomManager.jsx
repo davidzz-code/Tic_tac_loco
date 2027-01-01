@@ -5,7 +5,8 @@ import Mark from './Mark'
 import AvatarArt from './AvatarArt'
 import { useI18n } from '../i18n/i18n'
 import { loadProfile } from '../profile'
-import { toAvatar } from '../avatar'
+import { COLORS, mainColorFor } from '../colors'
+import { useMarkColors } from '../markColorsContext'
 import { TURNS } from '../constants'
 import { MATCH_INTRO_MS } from '../hooks/useOnlineRoom'
 
@@ -58,7 +59,7 @@ function SearchBoard() {
 function Searching({ onCancel, onInvite, onPlayAi }) {
   const { t } = useI18n()
   const seconds = useSecondsSince()
-  const { avatar } = loadProfile()
+  const { avatar, colors } = loadProfile()
   const stuck = seconds >= SEARCH_HELP_AFTER_S
 
   return (
@@ -68,7 +69,7 @@ function Searching({ onCancel, onInvite, onPlayAi }) {
         <div className="flex items-start gap-4">
           <div className="flex w-16 flex-col items-center gap-1.5">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface border-2 border-white/10">
-              <AvatarArt avatar={avatar} size={44} />
+              <AvatarArt avatar={avatar} color={COLORS[mainColorFor(colors, TURNS.X)].hex} size={44} />
             </span>
             <span className="text-[13px] text-gray-300">{t('online.you')}</span>
           </div>
@@ -122,9 +123,10 @@ function SearchOption({ icon: Icon, tile, title, sub, onClick }) {
 }
 
 function PlayerCard({ avatar, name, label, mark, side }) {
+  const colors = useMarkColors()
   return (
     <div className={`${side === 'left' ? 'slide-in-left' : 'slide-in-right'} flex w-[150px] flex-col items-center gap-2.5 rounded-[20px] bg-surface border border-white/[0.07] px-2.5 pt-[18px] pb-4`}>
-      <AvatarArt avatar={avatar} size={88} />
+      <AvatarArt avatar={avatar} color={colors[mark].hex} size={88} />
       <div className="w-full text-center">
         <p className="truncate text-[15px] font-bold">{name}</p>
         <p className="mt-0.5 text-[13px] text-gray-400">{label}</p>
@@ -149,7 +151,7 @@ function Matched({ playerSymbol, opponent }) {
       <div className="flex items-center gap-2">
         <PlayerCard avatar={me.avatar} name={me.name} label={t('online.you')} mark={playerSymbol} side="left" />
         <span className="w-7 text-center text-sm font-medium tracking-[2px] text-gray-500">VS</span>
-        <PlayerCard avatar={opponent?.avatar ? toAvatar(opponent.avatar) : null} name={opponent?.name || t('online.rival')} label={t('online.rival')} mark={rivalMark} side="right" />
+        <PlayerCard avatar={opponent?.avatar} name={opponent?.name || t('online.rival')} label={t('online.rival')} mark={rivalMark} side="right" />
       </div>
       <div className="flex w-60 flex-col items-center gap-3.5">
         <p className="text-xl font-semibold">{t(playerSymbol === TURNS.X ? 'online.youStart' : 'online.rivalStarts')}</p>

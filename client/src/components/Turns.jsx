@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { useI18n } from "../i18n/i18n"
 import { formatClock } from "../chessClock"
 import AvatarArt from "./AvatarArt"
+import { useMarkColors } from "../markColorsContext"
 
 // Timed mode: a player's remaining time (re-renders only itself, ten times a second).
 // Red under ten seconds, pulsing while it runs.
@@ -26,6 +27,7 @@ function PlayerClock({ clock, mark }) {
 // One player in the turn row: icon (or the local player's avatar) + mark (+ clock in timed games);
 // the player to move is highlighted.
 function Player({ icon: Icon, avatar = null, name = null, mark, active, mirrored = false, clock = null }) {
+  const colors = useMarkColors()
   return (
     <div className="flex flex-col items-center gap-1.5">
       <div
@@ -35,7 +37,7 @@ function Player({ icon: Icon, avatar = null, name = null, mark, active, mirrored
       >
         {avatar ? (
           <span className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-surface-2">
-            <AvatarArt avatar={avatar} size={32} className="sm:h-10 sm:w-10" />
+            <AvatarArt avatar={avatar} color={colors[mark].hex} size={32} className="sm:h-10 sm:w-10" />
           </span>
         ) : (
           <Icon className="h-7 w-7 sm:h-9 sm:w-9 text-gray-200" />
@@ -50,10 +52,11 @@ function Player({ icon: Icon, avatar = null, name = null, mark, active, mirrored
   )
 }
 
-// myAvatar: the local player's emoji, shown vs the AI (as ✕) and online (as playerSymbol).
+// myAvatar: the local player's character, shown vs the AI (as ✕) and online (as playerSymbol).
 // Online, both players' names are shown too, and the rival's avatar (opponent: { name, avatar }).
 export default function Turns({ turn, endGameOpacity, gameMode, isAiThinking, score, chessClock = null, myAvatar = null, playerSymbol = null, myName = null, opponent = null }) {
   const { t } = useI18n()
+  const aiColor = useMarkColors()[TURNS.O].hex
   const isSingle = gameMode === GAME_MODES.SINGLE
   const isOnline = gameMode === GAME_MODES.ONLINE
   const me = isSingle ? TURNS.X : isOnline ? playerSymbol : null
@@ -78,9 +81,9 @@ export default function Turns({ turn, endGameOpacity, gameMode, isAiThinking, sc
           <span className="flex items-center gap-2 text-sm text-gray-300">
             {t('game.aiThinking')}
             <span className="flex gap-1.5">
-              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-o" style={{ animationDelay: '0ms' }} />
-              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-o" style={{ animationDelay: '200ms' }} />
-              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-o" style={{ animationDelay: '400ms' }} />
+              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2" style={{ animationDelay: '0ms', borderColor: aiColor }} />
+              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2" style={{ animationDelay: '200ms', borderColor: aiColor }} />
+              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2" style={{ animationDelay: '400ms', borderColor: aiColor }} />
             </span>
           </span>
         )}

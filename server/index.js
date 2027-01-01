@@ -31,7 +31,7 @@ const AVATAR_ID = /^[a-z]{1,12}$/
 const AVATAR_PARTS = ['ears', 'eyes', 'mouth', 'top', 'extra']
 const COLOR = /^#[0-9a-f]{6}$/i
 
-// Keeps only well-formed fields; old clients still send an animal id (a string).
+// Keeps only well-formed fields. A string is a character id (or an animal id from old clients).
 function cleanAvatar(value) {
   if (typeof value === 'string') return AVATAR_ID.test(value) ? value : null
   if (!value || typeof value !== 'object') return null
@@ -39,6 +39,14 @@ function cleanAvatar(value) {
   if (COLOR.test(value.color ?? '')) avatar.color = value.color
   for (const part of AVATAR_PARTS) if (AVATAR_ID.test(value[part] ?? '')) avatar[part] = value[part]
   return Object.keys(avatar).length ? avatar : null
+}
+// Mark colours { main, second } as colour ids (the client knows the palette); older clients send none.
+const COLOR_ID = /^[a-z]{1,12}$/
+
+function cleanColors(value) {
+  if (!value || typeof value !== 'object') return null
+  const { main, second } = value
+  return COLOR_ID.test(main ?? '') && COLOR_ID.test(second ?? '') ? { main, second } : null
 }
 const NAME_MAX = 16
 // How long a dropped player's seat is kept during a match before the room closes.
@@ -62,10 +70,11 @@ function parseEntry(payload) {
   const data = typeof payload === 'string' ? { roomId: payload } : payload ?? {}
   const name = String(data.profile?.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
   const avatar = cleanAvatar(data.profile?.avatar)
+  const colors = cleanColors(data.profile?.colors)
   return {
     roomId: typeof data.roomId === 'string' ? data.roomId : '',
     pid: typeof data.pid === 'string' && PLAYER_ID.test(data.pid) ? data.pid : null,
-    profile: { name, avatar },
+    profile: { name, avatar, colors },
   }
 }
 
