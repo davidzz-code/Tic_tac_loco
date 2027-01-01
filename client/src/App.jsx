@@ -1,5 +1,5 @@
 import './App.css'
-import { GAME_MODES, TURNS, DIFFICULTY, PENCIL_TRAVEL_MS, TIME_CONTROLS } from './constants'
+import { GAME_MODES, TURNS, DIFFICULTY, PENCIL_TRAVEL_MS, TIME_CONTROLS, DEV_TOOLS } from './constants'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useI18n } from './i18n/i18n'
 import Turns from './components/Turns'
@@ -9,6 +9,7 @@ import GameMode from './components/GameMode'
 import RoomManager from './components/RoomManager'
 import confetti from 'canvas-confetti'
 import WinnerModal from './components/WinnerModal'
+import DevTools from './components/DevTools'
 import HowToPlay from './components/HowToPlay'
 import StatsModal from './components/StatsModal'
 import Tutorial, { TUTORIAL_DONE_KEY } from './components/Tutorial'
@@ -224,7 +225,8 @@ function App() {
     finishGame({ result: reason === 'left' ? playerSymbol : rival, finalBoard: board, reason: reason === 'left' ? 'forfeit' : 'disconnected' })
   }
 
-  function finishGame({ result, finalBoard, combo = null, delayMs = 0, reason = null }) {
+  // record: false ends the game without saving stats or achievements (dev shortcut).
+  function finishGame({ result, finalBoard, combo = null, delayMs = 0, reason = null, record = true }) {
     // Mark the game over now (blocks further moves) but delay the modal + blur so the
     // winning line (or the last mark) is seen first.
     setWinner(result)
@@ -250,7 +252,7 @@ function App() {
     clock.pause()
     chess.clock?.stop()
     setGameDurationMs(clock.elapsed())
-    saveGameStats(result, clock.elapsed(), finalBoard, combo, reason === 'forfeit' || reason === 'disconnected')
+    if (record) saveGameStats(result, clock.elapsed(), finalBoard, combo, reason === 'forfeit' || reason === 'disconnected')
   }
 
   // offBoard: an online game decided by abandonment / lost connection, not on the board.
@@ -526,6 +528,7 @@ function App() {
               <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} reservedHeight={gameMode === GAME_MODES.ONLINE ? '16rem' : undefined} />
             </div>
             <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={loadProfile().avatar} playerSymbol={playerSymbol} myName={loadProfile().name} opponent={online.opponent && { name: online.opponent.name, avatar: online.opponent.avatar ? toAvatar(online.opponent.avatar) : null }} />
+            {DEV_TOOLS && winner === null && <DevTools onEnd={(result) => finishGame({ result, finalBoard: board, record: false })} />}
             {resultVisible && (
               <WinnerModal
                 winner={winner}
