@@ -38,3 +38,7 @@ export const TIME_CONTROLS = {
   '5': { baseMs: 300_000, incrementMs: 0 },
   '10': { baseMs: 600_000, incrementMs: 0 },
 }
+
+// Local dev server and Vercel previews (pre) only; never in production.
+// Vercel exposes VITE_VERCEL_ENV to Vite builds ('production' | 'preview' | 'development').
+export const DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
