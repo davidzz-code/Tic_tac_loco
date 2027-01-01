@@ -9,44 +9,49 @@ import { ACHIEVEMENTS, loadUnlocked, totalPlayed } from "../achievements"
 import { loadProfile, saveProfile, cleanName, suggestName, NAME_MAX } from "../profile"
 import AvatarArt from "./AvatarArt"
 import ProfileSheet from "./ProfileSheet"
+import BrandMark from "./BrandMark"
 
 const DIFFICULTY_ORDER = [DIFFICULTY.EASY, DIFFICULTY.MEDIUM, DIFFICULTY.HARD]
-// Time options (see TIME_CONTROLS), shown after choosing 1 or 2 players.
+// Time options (see TIME_CONTROLS), shown after choosing 1 or 2 players. Neutral: the colour carries no meaning here.
 const TIME_OPTIONS = [
-  { key: 'none', icon: InfinityIcon, accent: 'green', hint: 'time.noneHint' },
-  { key: '3', icon: ZapIcon, accent: 'red', hint: 'time.fastHint' },
-  { key: '5', icon: TimerIcon, accent: 'gold', hint: 'time.mediumHint' },
-  { key: '10', icon: HourglassIcon, accent: 'blue', hint: 'time.slowHint' },
+  { key: 'none', icon: InfinityIcon, accent: 'neutral' },
+  { key: '3', icon: ZapIcon, accent: 'neutral' },
+  { key: '5', icon: TimerIcon, accent: 'neutral' },
+  { key: '10', icon: HourglassIcon, accent: 'neutral' },
 ]
 
-const DIFFICULTY_ACCENT = { [DIFFICULTY.EASY]: 'green', [DIFFICULTY.MEDIUM]: 'gold', [DIFFICULTY.HARD]: 'red' }
+const DIFFICULTY_ACCENT = { [DIFFICULTY.EASY]: 'white', [DIFFICULTY.MEDIUM]: 'gold', [DIFFICULTY.HARD]: 'red' }
 const DIFFICULTY_ICON = { [DIFFICULTY.EASY]: SproutIcon, [DIFFICULTY.MEDIUM]: SwordsIcon, [DIFFICULTY.HARD]: FlameIcon }
 
-// Each mode has its colour: a tinted card and a solid icon tile.
-const MODE_ACCENT = {
-  red: { tile: 'bg-red-500 text-white', tint: 'from-red-500/25 via-red-500/[0.06] border-red-500/35' },
-  blue: { tile: 'bg-blue-500 text-white', tint: 'from-blue-500/25 via-blue-500/[0.06] border-blue-500/35' },
-  gold: { tile: 'bg-yellow-500 text-[#1a1a1a]', tint: 'from-yellow-500/25 via-yellow-500/[0.06] border-yellow-500/35' },
-  green: { tile: 'bg-green-500 text-white', tint: 'from-green-500/25 via-green-500/[0.06] border-green-500/35' },
+// Each mode has its colour, only on the solid icon tile: the cards stay flat and dark.
+const MODE_TILE = {
+  red: 'bg-x text-white',
+  blue: 'bg-o text-white',
+  gold: 'bg-gold text-[#1a1a1a]',
+  white: 'bg-white text-[#1a1a1a]',
+  neutral: 'bg-white/[0.12] text-white',
 }
+
+// The name is drawn with the icon's stroke weight (64 px icon → 4 px stroke ≈ font-medium at 40 px).
+// Mixed-case alternative: 'text-[44px] font-medium tracking-[0.5px]'.
+const TITLE_STYLE = 'text-[40px] font-medium tracking-[5px] uppercase'
 
 // A full-width row card: icon tile, title + subtitle, chevron.
 function MenuRow({ accent, icon: Icon, title, subtitle, onClick, selected = false }) {
-  const colors = MODE_ACCENT[accent]
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`w-full flex items-center gap-4 min-h-[76px] px-4 py-3 rounded-2xl text-left bg-gradient-to-r ${colors.tint} to-transparent bg-surface border transition-colors active:scale-[0.99] motion-reduce:transform-none [@media(hover:hover)]:hover:bg-surface-2`}
+      className="w-full flex items-center gap-4 min-h-[76px] px-4 py-3 rounded-2xl text-left bg-surface border border-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition duration-100 active:scale-[0.97] active:brightness-125 motion-reduce:transform-none [@media(hover:hover)]:hover:bg-surface-2"
     >
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${colors.tile}`}>
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${MODE_TILE[accent]}`}>
         <Icon className="h-6 w-6" />
       </span>
       <span className="flex-1 min-w-0">
         <span className="block text-base font-semibold text-white">{title}</span>
         {subtitle && <span className="block text-[13px] leading-snug text-gray-300">{subtitle}</span>}
       </span>
-      {selected ? <CheckIcon className="h-5 w-5 shrink-0 text-yellow-500" /> : <ChevronRightIcon className="h-5 w-5 shrink-0 text-gray-400" />}
+      {selected ? <CheckIcon className="h-5 w-5 shrink-0 text-gold" /> : <ChevronRightIcon className="h-5 w-5 shrink-0 text-gray-400" />}
     </button>
   )
 }
@@ -58,7 +63,7 @@ function MeshBackground() {
     <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" aria-hidden="true">
       <defs>
         <pattern id="menu-mesh" width="92" height="92" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
-          <path d="M17.8 17.8 L31.8 31.8 M31.8 17.8 L17.8 31.8" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M17.8 17.8 L31.8 31.8 M31.8 17.8 L17.8 31.8" stroke="#fff" strokeWidth="2.8" strokeLinecap="butt" />
           <circle cx="70.8" cy="70.8" r="5.7" fill="none" stroke="#fff" strokeWidth="2.8" />
         </pattern>
       </defs>
@@ -69,7 +74,7 @@ function MeshBackground() {
 
 function Avatar({ avatar, size, className }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-surface border-2 border-yellow-500 ${className}`}>
+    <span className={`flex shrink-0 items-center justify-center rounded-full bg-surface border-2 border-gold ${className}`}>
       <AvatarArt avatar={avatar} size={size} />
     </span>
   )
@@ -79,7 +84,7 @@ const HEADER_BUTTON = 'flex h-11 w-11 items-center justify-center rounded-[14px]
 
 // onStart(mode, difficulty?, timeControl?) starts a game; guardStart(action) may first offer the guided game.
 // Steps: modes → (1 player) difficulty → time; 2 players go straight to time; online starts directly.
-export default function GameMode({ onStart, guardStart = (action) => action(), timeControl = 'none', onOpenHowToPlay, onOpenStats, onOpenAchievements }) {
+export default function GameMode({ onStart, guardStart = (action) => action(), timeControl = 'none', onOpenHowToPlay, onOpenStats }) {
   const { t, lang } = useI18n()
   const [step, setStep] = useState('modes') // 'modes' | 'difficulty' | 'time'
   const [pending, setPending] = useState({ mode: null, level: null }) // what the time step will start
@@ -133,41 +138,32 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
     <>
       {/* Absolute boxes ignore main's padding, so the notch / status bar inset is applied here. */}
       <header className="w-full absolute top-[env(safe-area-inset-top)] flex justify-between items-center px-4 py-2 z-30">
-        <div className="flex gap-2">
-          <button type="button" className={HEADER_BUTTON} aria-label={t('achievements.title')} title={t('achievements.title')} onClick={onOpenAchievements}>
-            <TrophyIcon className="h-[22px] w-[22px]" />
-          </button>
-          <button type="button" className={HEADER_BUTTON} aria-label={t('stats.title')} title={t('stats.title')} onClick={onOpenStats}>
-            <BarChart3Icon className="h-[22px] w-[22px]" />
-          </button>
-        </div>
+        {/* Stats and achievements share one screen with tabs. */}
+        <button type="button" className={HEADER_BUTTON} aria-label={t('stats.title')} title={t('stats.title')} onClick={onOpenStats}>
+          <BarChart3Icon className="h-[22px] w-[22px]" />
+        </button>
         <LanguageToggle />
       </header>
       <div
         className="min-h-full w-full shrink-0 flex flex-col items-center text-white px-4 pt-20 pb-[max(1.25rem,env(safe-area-inset-bottom))] relative overflow-hidden"
-        style={{ background: 'linear-gradient(170deg, #121212 0%, #1a1a1a 30%, #242424 65%, #303030 100%)' }}
+        style={{ background: 'linear-gradient(175deg, #0d0d0d 0%, #141414 55%, #1b1b1b 100%)' }}
       >
         <MeshBackground />
         <div className="relative flex-1 flex flex-col items-center justify-center w-full max-w-sm">
-          <h1 className="text-5xl md:text-6xl font-extrabold leading-none text-center tracking-tight">
-            <span className="text-blue-500">Tic</span>{' '}
-            <span className="text-red-500">Tac</span>{' '}
-            <span className="text-white">Loco</span>
-          </h1>
-          <p className="mt-3 mb-8 text-center text-base text-gray-300">{t('menu.subtitle')}</p>
+          <BrandMark size={64} />
+          <h1 className={`mt-4 mb-8 leading-none text-center text-white ${TITLE_STYLE}`}>Tic Tac Loco</h1>
 
-          <div className="w-full rounded-3xl bg-surface-2 border border-white/[0.16] shadow-modal p-3 min-[360px]:p-4 flex flex-col gap-3.5">
+          <div className="w-full rounded-3xl bg-[#171717] border border-white/[0.08] shadow-modal p-3 min-[360px]:p-4 flex flex-col gap-3.5">
             {step === 'time' ? (
               <>
                 <p className="text-lg font-semibold text-center">{t('time.choose')}</p>
-                {TIME_OPTIONS.map(({ key, icon, accent, hint }) => (
+                {TIME_OPTIONS.map(({ key, icon, accent }) => (
                   <MenuRow
                     key={key}
                     accent={accent}
                     icon={icon}
                     onClick={() => onStart(pending.mode, pending.level, key)}
                     title={key === 'none' ? t('time.none') : `${key} min`}
-                    subtitle={t(hint)}
                     selected={key === timeControl}
                   />
                 ))}
@@ -202,7 +198,7 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
                     <div className="flex items-center gap-3.5">
                       <button type="button" className="relative" aria-label={t('profile.changeAvatar')} onClick={() => setEditingProfile(true)}>
                         <Avatar avatar={profile.avatar} size={54} className="h-16 w-16" />
-                        <span className="absolute -right-1 -bottom-1 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-yellow-500 border-2 border-surface-2 text-[#1a1a1a]">
+                        <span className="absolute -right-1 -bottom-1 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-gold border-2 border-surface-2 text-[#1a1a1a]">
                           <PencilIcon className="h-3.5 w-3.5" />
                         </span>
                       </button>
@@ -214,7 +210,7 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
                           autoComplete="off"
                           enterKeyHint="done"
                           onChange={(e) => updateProfile({ name: e.target.value })}
-                          className="h-[46px] rounded-xl bg-app border-2 border-white/15 px-3 text-[17px] font-bold text-white focus:border-yellow-500 focus:outline-none"
+                          className="h-[46px] rounded-xl bg-app border-2 border-white/15 px-3 text-[17px] font-bold text-white focus:border-gold focus:outline-none"
                         />
                       </label>
                     </div>
@@ -232,7 +228,7 @@ export default function GameMode({ onStart, guardStart = (action) => action(), t
                       <span className="block truncate text-base font-bold text-white">{profile.name}</span>
                       <span className="flex items-center gap-2.5 text-[13px] text-gray-300 tabular-nums">
                         <span className="flex items-center gap-1"><FlameIcon className="h-3.5 w-3.5 text-orange-400" />{t('profile.streak')} {progress.streak}</span>
-                        <span className="flex items-center gap-1"><TrophyIcon className="h-3.5 w-3.5 text-yellow-500" />{progress.achievements}/{ACHIEVEMENTS.length}</span>
+                        <span className="flex items-center gap-1"><TrophyIcon className="h-3.5 w-3.5 text-gold" />{progress.achievements}/{ACHIEVEMENTS.length}</span>
                       </span>
                     </span>
                     <PencilIcon className="h-[18px] w-[18px] shrink-0 text-gray-400" />

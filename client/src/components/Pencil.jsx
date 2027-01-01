@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from 'react'
 import { TURNS, PENCIL_TRAVEL_MS } from '../constants'
+import { PALETTE } from '../palette'
 import { X_STROKE_MS, X_SECOND_STROKE_DELAY_MS, O_STROKE_MS } from '../markTiming'
 
 const COLORS = {
-  [TURNS.X]: { body: '#ef4444', dark: '#b91c1c' }, // red-500 / red-700
-  [TURNS.O]: { body: '#3b82f6', dark: '#1d4ed8' }, // blue-500 / blue-700
+  [TURNS.X]: { body: PALETTE.x, dark: PALETTE.xDark },
+  [TURNS.O]: { body: PALETTE.o, dark: PALETTE.oDark },
 }
 
 const LIFT_MS = 200

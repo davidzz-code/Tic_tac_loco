@@ -31,8 +31,8 @@ function Tile({ label, value }) {
 function Section({ icon: Icon, title, children }) {
   return (
     <section className="mt-5">
-      <h3 className="flex items-center gap-2 mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-        <Icon className="h-4 w-4 text-yellow-500" />
+      <h3 className="flex items-center gap-2 mb-2 px-1 text-sm font-semibold text-gray-300">
+        <Icon className="h-4 w-4 text-gold" />
         {title}
       </h3>
       {children}
@@ -52,7 +52,7 @@ function RecordRow({ label, record }) {
         <span className="text-lg font-semibold text-white tabular-nums">{record.played ? `${rate}%` : '—'}</span>
       </div>
       <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden" role="presentation">
-        <div className="h-full rounded-full bg-yellow-600 transition-[width] duration-500" style={{ width: `${rate}%` }} />
+        <div className="h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${rate}%` }} />
       </div>
       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-gray-400 tabular-nums">
         <span>{record.played} {t(record.played === 1 ? 'stats.game' : 'stats.games')}</span>
@@ -168,7 +168,7 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={t(tab === 'stats' ? 'stats.title' : 'achievements.title')}
-        className="winner-modal flex flex-col w-full max-w-md h-full max-h-[42rem] p-4 sm:p-5 rounded-2xl bg-[#2b2b2b] border border-white/10 shadow-2xl"
+        className="winner-modal flex flex-col w-full max-w-md h-full max-h-[42rem] p-4 sm:p-5 rounded-2xl bg-surface border border-white/10 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
@@ -178,7 +178,7 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
             {/* Highlight that slides under the selected tab */}
             <span
               aria-hidden="true"
-              className="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#3a3a3a] shadow transition-transform duration-300 ease-out motion-reduce:transition-none"
+              className="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-surface-2 shadow transition-transform duration-300 ease-out motion-reduce:transition-none"
               style={{ transform: `translateX(${tabIndex * 100}%)` }}
             />
             {TABS.map(([id, Icon, label]) => (
@@ -191,7 +191,7 @@ export default function StatsModal({ initialTab = 'stats', onClose }) {
                   tab === id ? 'text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
-                <Icon className={`h-4 w-4 transition-colors duration-300 ${tab === id ? 'text-yellow-500' : ''}`} />
+                <Icon className={`h-4 w-4 transition-colors duration-300 ${tab === id ? 'text-gold' : ''}`} />
                 {t(label)}
               </button>
             ))}

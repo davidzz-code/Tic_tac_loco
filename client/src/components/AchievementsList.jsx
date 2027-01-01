@@ -20,7 +20,7 @@ export default function AchievementsList({ stats }) {
           <span className="text-[13px] text-gray-400">{t('achievements.unlocked')}</span>
         </div>
         <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden" role="presentation">
-          <div className="h-full rounded-full bg-yellow-600 transition-[width] duration-500" style={{ width: `${percent}%` }} />
+          <div className="h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${percent}%` }} />
         </div>
       </div>
 
@@ -29,14 +29,14 @@ export default function AchievementsList({ stats }) {
           const done = Boolean(unlocked[id])
           const [current, goal] = progress && !done ? progress({ stats }) : []
           return (
-            <li key={id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${done ? 'bg-yellow-600/10' : 'bg-white/[0.04]'}`}>
+            <li key={id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${done ? 'bg-gold/10' : 'bg-white/[0.04]'}`}>
               <span
                 className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                  done ? 'bg-yellow-600/20 text-yellow-400' : 'bg-white/5 text-gray-500'
+                  done ? 'bg-gold/20 text-gold' : 'bg-white/5 text-gray-500'
                 }`}
               >
                 <Icon className="h-5 w-5" />
-                {!done && <LockIcon className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#2b2b2b] p-0.5 text-gray-400" />}
+                {!done && <LockIcon className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-surface p-0.5 text-gray-400" />}
               </span>
               <span className="flex-1 min-w-0">
                 <span className={`block text-sm font-medium ${done ? 'text-white' : 'text-gray-300'}`}>{t(`achievement.${id}.name`)}</span>

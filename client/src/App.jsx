@@ -1,5 +1,5 @@
 import './App.css'
-import { GAME_MODES, TURNS, DIFFICULTY, PENCIL_TRAVEL_MS, TIME_CONTROLS } from './constants'
+import { GAME_MODES, TURNS, DIFFICULTY, PENCIL_TRAVEL_MS, TIME_CONTROLS, DEV_TOOLS } from './constants'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useI18n } from './i18n/i18n'
 import Turns from './components/Turns'
@@ -7,8 +7,9 @@ import Board from './components/Board'
 import { pencilDrawMs, xGapMs } from './markTiming'
 import GameMode from './components/GameMode'
 import RoomManager from './components/RoomManager'
-import confetti from 'canvas-confetti'
+import { brandConfetti } from './celebrate'
 import WinnerModal from './components/WinnerModal'
+import DevTools from './components/DevTools'
 import HowToPlay from './components/HowToPlay'
 import StatsModal from './components/StatsModal'
 import Tutorial, { TUTORIAL_DONE_KEY } from './components/Tutorial'
@@ -224,7 +225,8 @@ function App() {
     finishGame({ result: reason === 'left' ? playerSymbol : rival, finalBoard: board, reason: reason === 'left' ? 'forfeit' : 'disconnected' })
   }
 
-  function finishGame({ result, finalBoard, combo = null, delayMs = 0, reason = null }) {
+  // record: false ends the game without saving stats or achievements (dev shortcut).
+  function finishGame({ result, finalBoard, combo = null, delayMs = 0, reason = null, record = true }) {
     // Mark the game over now (blocks further moves) but delay the modal + blur so the
     // winning line (or the last mark) is seen first.
     setWinner(result)
@@ -239,7 +241,7 @@ function App() {
     const celebrate = result && (!me || result === me)
     scheduleEnd(() => {
       if (celebrate) {
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) confetti()
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) brandConfetti()
         vibrate([40, 60, 40])
       }
       setEndGameOpacity('opacity-70 blur-sm')
@@ -250,7 +252,7 @@ function App() {
     clock.pause()
     chess.clock?.stop()
     setGameDurationMs(clock.elapsed())
-    saveGameStats(result, clock.elapsed(), finalBoard, combo, reason === 'forfeit' || reason === 'disconnected')
+    if (record) saveGameStats(result, clock.elapsed(), finalBoard, combo, reason === 'forfeit' || reason === 'disconnected')
   }
 
   // offBoard: an online game decided by abandonment / lost connection, not on the board.
@@ -476,7 +478,6 @@ function App() {
           timeControl={timeControl}
           onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
           onOpenStats={() => setStatsTab('stats')}
-          onOpenAchievements={() => setStatsTab('achievements')}
         />
       ) : inOnlineLobby ? (
         <RoomManager
@@ -506,20 +507,20 @@ function App() {
             {/* Online notices float over the top of the screen, so the board never moves. */}
             {gameMode === GAME_MODES.ONLINE && (online.status === 'ended' || online.status === 'reconnecting' || (online.status === 'playing' && online.opponentAway)) && (
               <div className="pointer-events-none absolute inset-x-0 top-1 z-20 flex justify-center px-4" role="status">
-                <div className={`pointer-events-none max-w-sm px-4 py-2 rounded-xl text-sm text-center shadow-modal backdrop-blur ${online.status === 'ended' ? 'bg-red-950/85 border border-red-500/70 text-red-200' : 'bg-[#2b2410]/90 border border-yellow-500/60 text-yellow-100'}`}>
+                <div className={`pointer-events-none max-w-sm px-4 py-2 rounded-xl text-sm text-center shadow-modal backdrop-blur ${online.status === 'ended' ? 'bg-red-950/85 border border-red-500/70 text-red-200' : 'bg-[#2b2410]/90 border border-gold/60 text-yellow-100'}`}>
                   {t(online.status === 'ended' ? (online.endReason === 'lost' ? 'online.connectionLost' : 'online.opponentLeft') : online.status === 'reconnecting' ? 'online.reconnecting' : 'online.opponentAway')}
                 </div>
               </div>
             )}
             <div className={`flex flex-col items-center gap-1 pt-1 ${endGameOpacity}`}>
               {gameMode === GAME_MODES.ONLINE && online.status === 'playing' && !winner && (
-                <p className={`text-sm font-semibold ${displayTurn === playerSymbol ? 'text-green-400' : 'text-gray-400'}`}>
+                <p className={`text-sm font-semibold ${displayTurn === playerSymbol ? 'text-gold' : 'text-gray-400'}`}>
                   {displayTurn === playerSymbol ? t('game.yourTurn') : t('game.opponentTurn')}
                 </p>
               )}
               {!chess.clock && <GameClock clock={clock} />}
               {/* Fixed-height line so the board doesn't move when the hint appears. */}
-              <p className={`h-5 text-sm text-yellow-500 transition-opacity duration-300 ${freeChoiceHint ? 'opacity-100' : 'opacity-0'}`} aria-live="polite">
+              <p className={`h-5 text-sm text-gold transition-opacity duration-300 ${freeChoiceHint ? 'opacity-100' : 'opacity-0'}`} aria-live="polite">
                 {freeChoiceHint ? t('game.playAnywhere') : ''}
               </p>
             </div>
@@ -527,6 +528,7 @@ function App() {
               <Board board={board} updateBoard={updateBoard} turn={turn} endGameOpacity={endGameOpacity} activeSquares={activeSquares} gameMode={gameMode} previewMark={previewMark} winningLine={winningLine} winner={winner} lastMove={lastMove} boardLocked={boardLocked} showPencil={showPencil} confirmTap={confirmTap} reservedHeight={gameMode === GAME_MODES.ONLINE ? '16rem' : undefined} />
             </div>
             <Turns turn={displayTurn} endGameOpacity={endGameOpacity} gameMode={gameMode} isAiThinking={showAiThinking} score={score} chessClock={chess.clock} myAvatar={loadProfile().avatar} playerSymbol={playerSymbol} myName={loadProfile().name} opponent={online.opponent && { name: online.opponent.name, avatar: online.opponent.avatar ? toAvatar(online.opponent.avatar) : null }} />
+            {DEV_TOOLS && winner === null && <DevTools onEnd={(result) => finishGame({ result, finalBoard: board, record: false })} />}
             {resultVisible && (
               <WinnerModal
                 winner={winner}

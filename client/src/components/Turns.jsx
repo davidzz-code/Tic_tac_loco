@@ -30,7 +30,7 @@ function Player({ icon: Icon, avatar = null, name = null, mark, active, mirrored
     <div className="flex flex-col items-center gap-1.5">
       <div
         className={`flex items-center gap-1.5 sm:gap-2 rounded-2xl px-2 sm:px-3 py-1.5 transition-all duration-300 ${mirrored ? 'flex-row-reverse' : ''} ${
-          active ? 'bg-white/[0.06] ring-1 ring-inset ring-yellow-500/40' : 'opacity-40'
+          active ? 'bg-white/[0.06] ring-1 ring-inset ring-gold/40' : 'opacity-40'
         }`}
       >
         {avatar ? (
@@ -78,9 +78,9 @@ export default function Turns({ turn, endGameOpacity, gameMode, isAiThinking, sc
           <span className="flex items-center gap-2 text-sm text-gray-300">
             {t('game.aiThinking')}
             <span className="flex gap-1.5">
-              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-blue-500" style={{ animationDelay: '0ms' }} />
-              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-blue-500" style={{ animationDelay: '200ms' }} />
-              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-blue-500" style={{ animationDelay: '400ms' }} />
+              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-o" style={{ animationDelay: '0ms' }} />
+              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-o" style={{ animationDelay: '200ms' }} />
+              <span className="ai-dot w-2.5 h-2.5 rounded-full border-2 border-o" style={{ animationDelay: '400ms' }} />
             </span>
           </span>
         )}

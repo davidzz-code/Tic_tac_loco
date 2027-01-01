@@ -5,13 +5,13 @@ import { TimerIcon, BarChart3Icon } from "lucide-react"
 import { formatDuration } from "../stopwatch"
 import Button from "./Button"
 
-// Title/subtitle keys from the local player's point of view.
+// Title key from the local player's point of view.
 function resultKeys(winner, gameMode, playerSymbol) {
-  if (winner === false) return { title: 'result.draw', subtitle: 'result.drawSub', tone: 'draw' }
-  if (gameMode === GAME_MODES.DOUBLE) return { title: winner === TURNS.X ? 'result.winsX' : 'result.winsO', subtitle: 'result.winsSub', tone: 'win' }
+  if (winner === false) return { title: 'result.draw', tone: 'draw' }
+  if (gameMode === GAME_MODES.DOUBLE) return { title: winner === TURNS.X ? 'result.winsX' : 'result.winsO', tone: 'win' }
   const me = gameMode === GAME_MODES.SINGLE ? TURNS.X : playerSymbol
-  if (winner === me) return { title: 'result.youWin', subtitle: gameMode === GAME_MODES.SINGLE ? 'result.youWinAiSub' : 'result.youWinSub', tone: 'win' }
-  return { title: 'result.youLose', subtitle: gameMode === GAME_MODES.SINGLE ? 'result.youLoseAiSub' : 'result.youLoseSub', tone: 'lose' }
+  if (winner === me) return { title: 'result.youWin', tone: 'win' }
+  return { title: 'result.youLose', tone: 'lose' }
 }
 
 const TITLE_COLOR = { win: 'text-white', lose: 'text-gray-300', draw: 'text-white' }
@@ -22,7 +22,7 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
   const { t } = useI18n()
   if (winner === null) return null
 
-  const { title, subtitle, tone } = resultKeys(winner, gameMode, playerSymbol)
+  const { title, tone } = resultKeys(winner, gameMode, playerSymbol)
 
   return (
     <section className="fixed inset-0 z-40 flex justify-center overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -44,7 +44,7 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
         </div>
 
         <h2 id="winner-title" className={`text-2xl sm:text-3xl font-semibold ${TITLE_COLOR[tone]}`}>{t(title)}</h2>
-        <p className={`mt-2 text-sm ${REASON_KEY[endReason] ? 'text-red-300' : 'text-gray-400'}`}>{t(REASON_KEY[endReason] ?? subtitle)}</p>
+        {REASON_KEY[endReason] && <p className="mt-2 text-sm text-red-300">{t(REASON_KEY[endReason])}</p>}
         {durationMs != null && (
           <p className="mt-3 flex items-center gap-1.5 text-sm text-gray-300 tabular-nums">
             <TimerIcon className="h-4 w-4 text-gray-400" />
@@ -55,14 +55,14 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
         {newAchievements.length > 0 && (
           <button
             onClick={onShowAchievements}
-            className="achievement-pop mt-4 w-full rounded-xl border border-yellow-500/40 bg-yellow-500/10 px-3 py-2.5 text-left [@media(hover:hover)]:hover:bg-yellow-500/15 transition-colors"
+            className="achievement-pop mt-4 w-full rounded-xl border border-gold/40 bg-gold/10 px-3 py-2.5 text-left [@media(hover:hover)]:hover:bg-gold/15 transition-colors"
           >
-            <span className="block text-xs font-semibold uppercase tracking-wide text-yellow-500">
+            <span className="block text-sm font-semibold text-gold">
               {t(newAchievements.length === 1 ? 'achievements.unlockedOne' : 'achievements.unlockedMany')}
             </span>
             {newAchievements.slice(0, 3).map(({ id, icon: Icon }) => (
               <span key={id} className="mt-1.5 flex items-center gap-2">
-                <Icon className="h-5 w-5 shrink-0 text-yellow-500" />
+                <Icon className="h-5 w-5 shrink-0 text-gold" />
                 <span className="text-sm font-medium text-white">{t(`achievement.${id}.name`)}</span>
               </span>
             ))}
@@ -90,7 +90,7 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
 
         {/* Online: what the other player is doing about a rematch. */}
         {((opponentGone && !REASON_KEY[endReason]) || rematch === 'opponent') && (
-          <p className={`mt-4 text-sm ${opponentGone ? 'text-red-300' : 'text-yellow-500'}`}>
+          <p className={`mt-4 text-sm ${opponentGone ? 'text-red-300' : 'text-gold'}`}>
             {t(opponentGone ? 'result.opponentGone' : 'result.opponentWantsRematch')}
           </p>
         )}
@@ -110,7 +110,7 @@ export default function WinnerModal({ winner, gameMode, playerSymbol, score, dur
             {t('result.changeMode')}
           </Button>
           <Button variant="ghost" className="self-center mt-1 text-sm font-medium text-gray-400" onClick={onShowStats}>
-            <BarChart3Icon className="h-4 w-4 text-yellow-500" />
+            <BarChart3Icon className="h-4 w-4 text-gold" />
             {t('result.showStats')}
           </Button>
         </footer>

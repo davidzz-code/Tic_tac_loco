@@ -4,8 +4,9 @@ import { TURNS } from "../constants";
 import { checkWinnerSmallBoard, isPlayable } from "../board";
 import PencilLayer from "./Pencil";
 import { xGapMs } from "../markTiming";
+import { PALETTE } from "../palette";
 
-const MARK_COLORS = { [TURNS.X]: '#ef4444', [TURNS.O]: '#3b82f6' }; // red-500 / blue-500
+const MARK_COLORS = { [TURNS.X]: PALETTE.x, [TURNS.O]: PALETTE.o };
 
 // Sub-board the opponent would be sent to by playing `mark` on the hovered cell,
 // or null when the cell isn't playable or the opponent would get a free choice.
@@ -58,7 +59,7 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
   }
 
   const getBoardStyle = (index) => {
-    let borderStyle = 'border-4 border-yellow-600'
+    let borderStyle = 'border-4 border-gold'
     if (index % 3 === 0) borderStyle += ' border-l-transparent'
     if (index % 3 === 2) borderStyle += ' border-r-transparent'
     if (Math.floor(index / 3) === 0) borderStyle += ' border-t-0'
@@ -66,9 +67,9 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
     return borderStyle
   };
 
-  // Lighter tint of the winner's colour (blue-300 / red-300) over a dark halo, so the line
+  // Lighter tint of the winner's colour over a dark halo, so the line
   // reads as its own layer instead of blending into the marks it crosses.
-  const lineColor = winner === TURNS.O ? '#93c5fd' : '#fca5a5'
+  const lineColor = winner === TURNS.O ? PALETTE.oLight : PALETTE.xLight
   const line = winningLine ? winningLineCoords(winningLine) : null
   const delayFor = (cellId) => (lastMove?.cellId === cellId ? lastMove.delayMs : 0)
   const pending = picked && previewMark && !boardLocked ? picked : null
@@ -146,7 +147,7 @@ export default function Board({ board, updateBoard, endGameOpacity, activeSquare
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
         >
-          {[{ stroke: '#242424', width: 5 }, { stroke: lineColor, width: 2.6 }].map(({ stroke, width }) => (
+          {[{ stroke: '#141414', width: 5 }, { stroke: lineColor, width: 2.6 }].map(({ stroke, width }) => (
             <line
               key={stroke}
               x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2}

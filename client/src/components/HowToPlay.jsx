@@ -4,6 +4,8 @@ import { useI18n } from '../i18n/i18n'
 import { tutorialSlides } from '../i18n/translations'
 import Button from './Button'
 import IconButton from './IconButton'
+import RuleBoard from './RuleBoard'
+import { RULE_SCENES } from '../ruleScenes'
 
 const SWIPE_MIN_PX = 50
 
@@ -65,33 +67,28 @@ export default function HowToPlay({ onClose, onStartTutorial }) {
           {onStartTutorial && (
             <button
               type="button"
-              className="mb-5 w-full min-h-11 flex items-center justify-center gap-2 px-4 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-[15px] font-semibold text-white [@media(hover:hover)]:hover:bg-yellow-500/15 transition-colors"
+              className="mb-5 w-full min-h-11 flex items-center justify-center gap-2 px-4 rounded-xl border border-gold/40 bg-gold/10 text-[15px] font-semibold text-white [@media(hover:hover)]:hover:bg-gold/15 transition-colors"
               onClick={onStartTutorial}
             >
-              <GraduationCapIcon className="h-5 w-5 text-yellow-500" />
+              <GraduationCapIcon className="h-5 w-5 text-gold" />
               {t('tutorial.learnByPlaying')}
             </button>
           )}
 
           <div key={currentSlide} className="settings-pop flex flex-col items-center text-center">
-            <div className="flex justify-center items-center gap-2 text-xl mb-3">
-              <span aria-hidden="true">{slide.emoji}</span>
-              <h3 className="font-semibold text-white">{slide.title}</h3>
-            </div>
+            <h3 className="mb-3 text-xl font-semibold text-white">{slide.title}</h3>
             <p className="text-base text-gray-200 leading-relaxed">{slide.text}</p>
             {slide.secondText && <p className="mt-3 text-base text-gray-200 leading-relaxed">{slide.secondText}</p>}
-            {slide.imgSrc.length > 0 && (
-              <div className="mt-5 flex justify-center gap-3 w-full">
-                {slide.imgSrc.map((src, index) => (
-                  <img
-                    key={src}
-                    src={src}
-                    alt={`${slide.title} ${index + 1}`}
-                    className={`${slide.imgSrc.length === 2 ? 'w-[calc(50%-0.375rem)]' : 'w-full max-w-xs'} rounded-xl object-cover`}
-                  />
-                ))}
-              </div>
-            )}
+            <div className="mt-5 flex justify-center gap-3 w-full">
+              {slide.scenes.map((key, index) => (
+                <RuleBoard
+                  key={key}
+                  scene={RULE_SCENES[key]}
+                  label={`${slide.title} ${index + 1}`}
+                  className={slide.scenes.length === 2 ? 'w-[calc(50%-0.375rem)]' : 'w-full max-w-xs'}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
@@ -103,7 +100,7 @@ export default function HowToPlay({ onClose, onStartTutorial }) {
           </Button>
           <div className="flex gap-1.5" aria-hidden="true">
             {slides.map((_, i) => (
-              <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === currentSlide ? 'w-4 bg-yellow-500' : 'w-1.5 bg-white/25'}`} />
+              <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === currentSlide ? 'w-4 bg-gold' : 'w-1.5 bg-white/25'}`} />
             ))}
           </div>
           {isLast ? (

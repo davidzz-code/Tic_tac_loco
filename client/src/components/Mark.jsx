@@ -1,13 +1,14 @@
 import { TURNS } from '../constants'
+import { PALETTE } from '../palette'
 
 const COLORS = {
-  [TURNS.X]: '#ef4444', // red-500
-  [TURNS.O]: '#3b82f6', // blue-500
+  [TURNS.X]: PALETTE.x,
+  [TURNS.O]: PALETTE.o,
 }
 
-// 'round' = pen/marker look (matches the "drawn" feel).
-// Switch to 'butt' for crisp, flat, geometric ends.
-const LINE_CAP = 'round'
+// 'butt' = crisp, geometric ends, like the app icon.
+// Switch to 'round' for a pen/marker look.
+const LINE_CAP = 'butt'
 
 // Renders an X or O as an SVG that "draws itself" (stroke animation),
 // like sketching on paper. `animate={false}` shows it fully drawn (static),

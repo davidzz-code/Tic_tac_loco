@@ -13,7 +13,7 @@ export default function GameHeader({ className = '', modeLabel, onExit, onRestar
         <IconButton label={t('game.exitToMenu')} onClick={onExit}>
           <ArrowLeftIcon className="h-6 w-6" />
         </IconButton>
-        <h2 className="hidden sm:block text-2xl md:text-3xl font-semibold whitespace-nowrap" style={{ lineHeight: 1 }}>Tic Tac Loco</h2>
+        <h2 className="hidden sm:block text-2xl md:text-3xl font-medium uppercase tracking-[4px] whitespace-nowrap" style={{ lineHeight: 1 }}>Tic Tac Loco</h2>
         {/* What you're playing; on phones it replaces the title. */}
         <span className="inline-flex items-center min-w-0 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-sm text-gray-200 whitespace-nowrap truncate">
           {modeLabel}
